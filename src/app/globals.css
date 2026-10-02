@@ -1,0 +1,137 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-instrument), ui-serif, Georgia, serif;
+
+  /* Brand: navy + red from the 513 logo, on a warm paper ground */
+  --color-ink: #0e1a2b;
+  --color-navy: #14284b;
+  --color-navy-600: #1d3a6b;
+  --color-brand: #c8372d;
+  --color-brand-600: #a82c23;
+  --color-paper: #f5f4f0;
+  --color-card: #ffffff;
+  --color-line: #e6e3dc;
+  --color-muted: #5f6b7a;
+  --color-subtle: #8a94a3;
+
+  /* Soft tints for dashboard tiles and status chips */
+  --color-tint-blue: #e3e9f8;
+  --color-tint-pink: #f7e1e8;
+  --color-tint-peach: #f9eadb;
+  --color-tint-mint: #e0f1e8;
+  --color-tint-sand: #efede7;
+
+  /* Chart roles (single-hue; see src/components/hub/charts.tsx) */
+  --color-chart: #2a78d6;
+  --color-chart-soft: #cde2fb;
+  --color-chart-mute: #d9d6ce;
+
+  --radius-4xl: 2rem;
+  --radius-5xl: 2.5rem;
+
+  --shadow-soft: 0 1px 2px rgb(14 26 43 / 0.04), 0 8px 24px -12px rgb(14 26 43 / 0.12);
+  --shadow-lift: 0 2px 4px rgb(14 26 43 / 0.04), 0 24px 48px -20px rgb(14 26 43 / 0.28);
+
+  --animate-marquee: marquee 48s linear infinite;
+  --animate-float: float 7s ease-in-out infinite;
+  /* Entrance for above-the-fold content. CSS-only so it never waits on JavaScript. */
+  --animate-rise: rise 0.8s cubic-bezier(0.21, 0.47, 0.32, 0.98) both;
+  --animate-fill: fill 1.2s ease-out both;
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(22px);
+    }
+  }
+  @keyframes fill {
+    from {
+      width: 0;
+    }
+  }
+
+  @keyframes marquee {
+    to {
+      transform: translateX(-50%);
+    }
+  }
+  @keyframes float {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-8px);
+    }
+  }
+}
+
+:root {
+  color-scheme: light;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-feature-settings: "ss01", "cv11";
+}
+
+::selection {
+  background: var(--color-brand);
+  color: #fff;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-navy-600);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* Scroll reveal: <Reveal> flips data-reveal from "out" to "in". */
+[data-reveal] {
+  transition:
+    opacity 0.7s cubic-bezier(0.21, 0.47, 0.32, 0.98),
+    transform 0.7s cubic-bezier(0.21, 0.47, 0.32, 0.98);
+}
+[data-reveal="out"] {
+  opacity: 0;
+  transform: translateY(20px);
+}
+
+@utility container-site {
+  margin-inline: auto;
+  width: 100%;
+  max-width: 76rem;
+  padding-inline: 1.25rem;
+  @media (min-width: 640px) {
+    padding-inline: 2rem;
+  }
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -1,0 +1,316 @@
+"use client";
+
+import Link from "next/link";
+import { ArrowRight, CalendarPlus, Mail, MapPin, Phone, Plus, Trash2 } from "lucide-react";
+import { useState, type FormEvent } from "react";
+import { DraftPanel, ServicePicker } from "@/components/hub/ai-draft";
+import { useHubState } from "@/components/hub/shell";
+import { btn, Button, Card, Chip, DetailRow, Drawer, Empty, Field, input, PageHeader, Segmented, StageChip } from "@/components/hub/ui";
+import { serviceLabel, serviceLabels } from "@/lib/hub/derive";
+import { hub } from "@/lib/hub/store";
+import { LEAD_SOURCES, LEAD_STAGES, STAGE_LABEL, type Lead, type LeadSource, type LeadStage } from "@/lib/hub/types";
+import { cn, formatDay, timeAgo } from "@/lib/utils";
+
+type Filter = "open" | LeadStage;
+const BOARD: LeadStage[] = ["new", "contacted", "quoted", "booked"];
+
+export default function LeadsPage() {
+  const { leads } = useHubState();
+  const [filter, setFilter] = useState<Filter>("open");
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
+
+  const sorted = [...leads].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const count = (stage: LeadStage) => leads.filter((lead) => lead.stage === stage).length;
+  const visible = sorted.filter((lead) =>
+    filter === "open" ? lead.stage !== "booked" && lead.stage !== "lost" : lead.stage === filter,
+  );
+  const active = leads.find((lead) => lead.id === openId) ?? null;
+
+  return (
+    <>
+      <PageHeader title="Leads" lead="Every enquiry in one place, from first contact to booked.">
+        <Button onClick={() => setAdding(true)}>
+          <Plus className="size-4" />
+          Add lead
+        </Button>
+      </PageHeader>
+
+      {/* Board (laptop) */}
+      <div className="hidden gap-3 xl:grid xl:grid-cols-4">
+        {BOARD.map((stage) => {
+          const column = sorted.filter((lead) => lead.stage === stage);
+          return (
+            <section key={stage} aria-label={STAGE_LABEL[stage]} className="rounded-3xl bg-white/60 p-3">
+              <header className="flex items-center justify-between px-2 py-2">
+                <StageChip stage={stage} label={STAGE_LABEL[stage]} />
+                <span className="text-sm font-semibold tabular-nums text-muted">{column.length}</span>
+              </header>
+              <ul className="mt-1 space-y-2">
+                {column.map((lead) => (
+                  <li key={lead.id}>
+                    <LeadCard lead={lead} onOpen={() => setOpenId(lead.id)} />
+                  </li>
+                ))}
+                {column.length === 0 && <li className="px-2 py-8 text-center text-sm text-subtle">Nothing here</li>}
+              </ul>
+            </section>
+          );
+        })}
+      </div>
+      {count("lost") > 0 && (
+        <details className="mt-3 hidden rounded-3xl bg-white/60 p-3 xl:block">
+          <summary className="cursor-pointer px-2 py-1.5 text-sm font-semibold text-muted">Lost ({count("lost")})</summary>
+          <ul className="mt-2 grid grid-cols-4 gap-2">
+            {sorted
+              .filter((lead) => lead.stage === "lost")
+              .map((lead) => (
+                <li key={lead.id}>
+                  <LeadCard lead={lead} onOpen={() => setOpenId(lead.id)} />
+                </li>
+              ))}
+          </ul>
+        </details>
+      )}
+
+      {/* List (phone and tablet) */}
+      <div className="xl:hidden">
+        <Segmented
+          value={filter}
+          onChange={setFilter}
+          options={[
+            { value: "open", label: "Open", count: leads.length - count("booked") - count("lost") },
+            ...LEAD_STAGES.map((stage) => ({ value: stage, label: STAGE_LABEL[stage], count: count(stage) })),
+          ]}
+        />
+        <ul className="mt-3 space-y-2">
+          {visible.map((lead) => (
+            <li key={lead.id}>
+              <LeadCard lead={lead} onOpen={() => setOpenId(lead.id)} showStage />
+            </li>
+          ))}
+        </ul>
+        {visible.length === 0 && <Empty title="No leads in this view" body="New enquiries from the website form land here." />}
+      </div>
+
+      <LeadDrawer lead={active} onClose={() => setOpenId(null)} />
+      <AddLeadDrawer open={adding} onClose={() => setAdding(false)} />
+    </>
+  );
+}
+
+function LeadCard({ lead, onOpen, showStage }: { lead: Lead; onOpen: () => void; showStage?: boolean }) {
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className="block w-full rounded-2xl border border-line bg-white p-4 text-left transition hover:border-ink/20 hover:shadow-soft"
+    >
+      <div className="flex items-start justify-between gap-3">
+        <p className="font-semibold text-ink">{lead.name}</p>
+        <span className="shrink-0 text-xs text-subtle">{timeAgo(lead.createdAt)}</span>
+      </div>
+      <p className="mt-0.5 text-sm text-muted">{serviceLabels(lead.services) || "Not specified"}</p>
+      <p className="mt-2.5 line-clamp-2 text-sm leading-snug text-ink/70">{lead.message}</p>
+      <div className="mt-3 flex flex-wrap items-center gap-1.5">
+        {showStage && <StageChip stage={lead.stage} label={STAGE_LABEL[lead.stage]} />}
+        <Chip className="bg-tint-sand text-ink/80">{lead.source}</Chip>
+        {lead.city && (
+          <Chip className="text-muted">
+            <MapPin className="size-3" />
+            {lead.city}
+          </Chip>
+        )}
+      </div>
+    </button>
+  );
+}
+
+function LeadDrawer({ lead, onClose }: { lead: Lead | null; onClose: () => void }) {
+  if (!lead) return <Drawer open={false} onClose={onClose} title="Lead">{null}</Drawer>;
+  const quiet = lead.stage === "contacted" || lead.stage === "quoted";
+  const next: LeadStage | null =
+    lead.stage === "new" ? "contacted" : lead.stage === "contacted" ? "quoted" : null;
+
+  return (
+    <Drawer
+      open
+      onClose={onClose}
+      title={lead.name}
+      subtitle={
+        <span className="flex flex-wrap items-center gap-2">
+          <StageChip stage={lead.stage} label={STAGE_LABEL[lead.stage]} />
+          {lead.source} · {timeAgo(lead.createdAt)}
+        </span>
+      }
+      footer={
+        <>
+          <Link href={`/hub/inspections/new?lead=${lead.id}`} className={btn("primary", "flex-1")}>
+            <CalendarPlus className="size-4" />
+            Book inspection
+          </Link>
+          {next && (
+            <Button variant="outline" onClick={() => hub.setLeadStage(lead.id, next)}>
+              Mark {STAGE_LABEL[next].toLowerCase()}
+              <ArrowRight className="size-4" />
+            </Button>
+          )}
+        </>
+      }
+    >
+      <div className="grid grid-cols-2 gap-2">
+        <a href={`tel:${lead.phone.replace(/\D/g, "")}`} className={btn("outline")}>
+          <Phone className="size-4" />
+          Call
+        </a>
+        <a
+          href={lead.email ? `mailto:${lead.email}` : undefined}
+          aria-disabled={!lead.email}
+          className={btn("outline", !lead.email ? "pointer-events-none opacity-50" : undefined)}
+        >
+          <Mail className="size-4" />
+          Email
+        </a>
+      </div>
+
+      <Card className="p-5">
+        <p className="text-xs font-semibold uppercase tracking-[0.12em] text-subtle">What they said</p>
+        <p className="mt-2 leading-relaxed text-ink">{lead.message || "No message."}</p>
+      </Card>
+
+      <Card className="px-5 py-2">
+        <dl className="divide-y divide-line">
+          <DetailRow label="Phone">{lead.phone || "–"}</DetailRow>
+          <DetailRow label="Email">{lead.email || "–"}</DetailRow>
+          <DetailRow label="Wants">{lead.services.map(serviceLabel).join(", ") || "–"}</DetailRow>
+          <DetailRow label="Property">{[lead.address, lead.city].filter(Boolean).join(", ") || "–"}</DetailRow>
+          {lead.preferredDate && <DetailRow label="Preferred date">{formatDay(lead.preferredDate, { weekday: "short", month: "short", day: "numeric" })}</DetailRow>}
+          {lead.agentName && <DetailRow label="Agent">{lead.agentName}</DetailRow>}
+        </dl>
+      </Card>
+
+      <DraftPanel
+        key={`${lead.id}-${quiet}`}
+        kind={quiet ? "lead-follow-up" : "lead-reply"}
+        label={quiet ? "Draft a follow-up" : "Draft a reply"}
+        phone={lead.phone}
+        email={lead.email}
+        details={{
+          name: lead.name,
+          source: lead.source,
+          services: serviceLabels(lead.services),
+          city: lead.city,
+          address: lead.address,
+          "their message": lead.message,
+          "preferred date": lead.preferredDate ?? "",
+          "our notes": lead.notes,
+        }}
+      />
+
+      <Field label="Stage">
+        <div className="flex flex-wrap gap-1.5">
+          {LEAD_STAGES.map((stage) => (
+            <button
+              key={stage}
+              type="button"
+              onClick={() => hub.setLeadStage(lead.id, stage)}
+              className={cn(
+                "rounded-full border px-3.5 py-1.5 text-sm font-semibold transition",
+                lead.stage === stage ? "border-ink bg-ink text-white" : "border-line bg-white text-muted hover:text-ink",
+              )}
+            >
+              {STAGE_LABEL[stage]}
+            </button>
+          ))}
+        </div>
+      </Field>
+
+      <Field label="Notes">
+        <textarea
+          key={lead.id}
+          defaultValue={lead.notes}
+          onBlur={(event) => hub.updateLead(lead.id, { notes: event.target.value })}
+          rows={3}
+          placeholder="Call notes, quote given, next step"
+          className={cn(input, "h-auto py-3")}
+        />
+      </Field>
+
+      <button
+        type="button"
+        onClick={() => {
+          hub.removeLead(lead.id);
+          onClose();
+        }}
+        className="flex items-center gap-2 text-sm font-medium text-muted hover:text-brand"
+      >
+        <Trash2 className="size-4" />
+        Delete this lead
+      </button>
+    </Drawer>
+  );
+}
+
+function AddLeadDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const [picked, setPicked] = useState<string[]>([]);
+
+  function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    const text = (key: string) => String(data.get(key) ?? "").trim();
+    hub.addLead({
+      name: text("name"),
+      phone: text("phone"),
+      email: text("email"),
+      source: text("source") as LeadSource,
+      city: text("city"),
+      address: text("address"),
+      message: text("message"),
+      services: picked,
+    });
+    setPicked([]);
+    onClose();
+  }
+
+  return (
+    <Drawer open={open} onClose={onClose} title="Add a lead" subtitle="For calls, texts and referrals that did not come through the website.">
+      <form id="add-lead" onSubmit={onSubmit} className="grid gap-4">
+        <Field label="Name">
+          <input name="name" required className={input} placeholder="Jane Smith" />
+        </Field>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Phone">
+            <input name="phone" type="tel" inputMode="tel" className={input} placeholder="(513) 555-0123" />
+          </Field>
+          <Field label="Source">
+            <select name="source" defaultValue="Phone call" className={input}>
+              {LEAD_SOURCES.map((source) => (
+                <option key={source}>{source}</option>
+              ))}
+            </select>
+          </Field>
+        </div>
+        <Field label="Email">
+          <input name="email" type="email" className={input} placeholder="Optional" />
+        </Field>
+        <div className="grid grid-cols-[1.5fr_1fr] gap-3">
+          <Field label="Property address">
+            <input name="address" className={input} placeholder="If known" />
+          </Field>
+          <Field label="City">
+            <input name="city" className={input} />
+          </Field>
+        </div>
+        <Field label="Interested in">
+          <ServicePicker value={picked} onChange={setPicked} />
+        </Field>
+        <Field label="What they need">
+          <textarea name="message" rows={3} className={cn(input, "h-auto py-3")} placeholder="In their words" />
+        </Field>
+        <Button type="submit" form="add-lead" className="h-12">
+          Save lead
+        </Button>
+      </form>
+    </Drawer>
+  );
+}
