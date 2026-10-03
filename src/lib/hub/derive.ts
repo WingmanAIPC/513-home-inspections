@@ -4,6 +4,9 @@ import type { Contact, HubState, Inspection, IntakeDraft } from "./types";
 
 const serviceBySlug = new Map(services.map((s) => [s.slug, s]));
 
+/** sessionStorage key used to hand a pasted note from the Smart Inbox to the order form. */
+export const PENDING_NOTE_KEY = "five13.pendingNote";
+
 export const serviceLabel = (slug: string) => serviceBySlug.get(slug)?.shortName ?? slug;
 export const serviceLabels = (slugs: string[]) => slugs.map(serviceLabel).join(" + ");
 
@@ -88,6 +91,10 @@ export const emptyIntake = (): IntakeDraft => ({
   agentName: "",
   agentCompany: "",
   agentPhone: "",
+  listingAgentName: "",
+  listingAgentCompany: "",
+  listingAgentPhone: "",
+  shareWithAgent: true,
   address: "",
   city: "",
   zip: "",
@@ -105,7 +112,7 @@ export const emptyIntake = (): IntakeDraft => ({
 });
 
 /** Plain-text job summary formatted for pasting into Spectora (or a text to Andy). */
-export function handoffText(job: Inspection, client?: Contact, agent?: Contact) {
+export function handoffText(job: Inspection, client?: Contact, agent?: Contact, listingAgent?: Contact) {
   const property = [
     job.propertyType,
     job.yearBuilt ? `built ${job.yearBuilt}` : "",
@@ -123,7 +130,14 @@ export function handoffText(job: Inspection, client?: Contact, agent?: Contact) 
       job.access ? `Access: ${job.access}` : "",
     ],
     client ? ["CLIENT", [client.name, client.phone, client.email].filter(Boolean).join(" · ")] : [],
-    agent ? ["AGENT", [agent.name, agent.company, agent.phone].filter(Boolean).join(" · ")] : [],
+    agent
+      ? [
+          "BUYER'S AGENT",
+          [agent.name, agent.company, agent.phone, agent.email].filter(Boolean).join(" · "),
+          job.shareWithAgent ? "Client approved sharing the report with this agent." : "Do NOT share the report with the agent without the client's okay.",
+        ]
+      : [],
+    listingAgent ? ["LISTING AGENT", [listingAgent.name, listingAgent.company, listingAgent.phone].filter(Boolean).join(" · ")] : [],
     job.notes ? ["NOTES", job.notes] : [],
   ];
   return sections
@@ -160,4 +174,72 @@ export function weeklyBrief(state: HubState, contacts: Map<string, Contact>) {
     `Jobs by source, last 90 days:`,
     ...sourceCounts(state.inspections).map((source) => `- ${source.label}: ${source.value}`),
   ].join("\n");
+}
+
+export type AgentTier = "top" | "active" | "new" | "quiet" | "none";
+
+export const TIER_LABEL: Record<AgentTier, string> = {
+  top: "Top partner",
+  active: "Active",
+  new: "New relationship",
+  quiet: "Gone quiet",
+  none: "No referrals yet",
+};
+
+export type AgentStats = {
+  agent: Contact;
+  /** Jobs this agent referred (buyer's side), newest first. */
+  referred: Inspection[];
+  /** Jobs where this agent was the listing agent, newest first. */
+  listed: Inspection[];
+  last90: number;
+  revenue90: number;
+  revenueAll: number;
+  lastDate?: string;
+  daysSince?: number;
+  tier: AgentTier;
+};
+
+const daysBetween = (from: string, to: string) =>
+  Math.round((fromISODate(to).getTime() - fromISODate(from).getTime()) / 86_400_000);
+
+/** Relationship health for every agent: who is sending work, who is new, who has gone quiet. */
+export function agentStats(state: HubState): AgentStats[] {
+  const today = todayISO();
+  const since = addDays(today, -90);
+  const newest = (a: Inspection, b: Inspection) => b.date.localeCompare(a.date);
+
+  const rows = state.contacts
+    .filter((contact) => contact.type === "agent")
+    .map((agent): AgentStats => {
+      const referred = state.inspections.filter((job) => job.agentId === agent.id).sort(newest);
+      const listed = state.inspections.filter((job) => job.listingAgentId === agent.id).sort(newest);
+      const recent = referred.filter((job) => job.date >= since);
+      const lastDate = referred[0]?.date;
+      const firstDate = referred.at(-1)?.date;
+      const daysSince = lastDate ? Math.max(0, daysBetween(lastDate, today)) : undefined;
+      const tier: AgentTier = !lastDate
+        ? "none"
+        : daysSince! > 60
+          ? "quiet"
+          : referred.length <= 2 && firstDate && daysBetween(firstDate, today) <= 45
+            ? "new"
+            : "active";
+      return {
+        agent,
+        referred,
+        listed,
+        last90: recent.length,
+        revenue90: recent.reduce((sum, job) => sum + job.fee, 0),
+        revenueAll: referred.reduce((sum, job) => sum + job.fee, 0),
+        lastDate,
+        daysSince,
+        tier,
+      };
+    })
+    .sort((a, b) => b.last90 - a.last90 || b.referred.length - a.referred.length);
+
+  // The three busiest active referrers are the top partners.
+  rows.filter((row) => row.tier === "active" && row.last90 >= 3).slice(0, 3).forEach((row) => (row.tier = "top"));
+  return rows;
 }

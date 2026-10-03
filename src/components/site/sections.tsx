@@ -21,6 +21,10 @@ export function PageHero({
     <section className="relative overflow-hidden pt-32 sm:pt-40">
       <div
         aria-hidden
+        className="blueprint-light pointer-events-none absolute inset-x-0 top-0 h-[32rem] [mask-image:linear-gradient(to_bottom,black_25%,transparent)]"
+      />
+      <div
+        aria-hidden
         className="pointer-events-none absolute inset-x-0 top-0 h-[32rem] bg-[radial-gradient(55%_60%_at_80%_0%,rgb(200_55_45/0.09),transparent_70%),radial-gradient(50%_60%_at_10%_0%,rgb(42_90_170/0.12),transparent_70%)]"
       />
       <div className="container-site relative pb-14 md:pb-20">
@@ -44,7 +48,7 @@ export function ServiceCard({ service, featured }: { service: Service; featured?
       href={`/services/${service.slug}`}
       className={cn(
         "group relative flex h-full flex-col justify-between overflow-hidden rounded-4xl border p-6 transition duration-300 hover:-translate-y-1 hover:shadow-lift sm:p-7",
-        featured ? "border-navy bg-navy text-white" : "border-line bg-white text-ink hover:border-ink/15",
+        featured ? "blueprint border-navy bg-navy text-white" : "border-line bg-white text-ink hover:border-ink/15",
       )}
     >
       {featured && (
@@ -129,7 +133,7 @@ export function Credentials({ className }: { className?: string }) {
 
 export function BookingAside() {
   return (
-    <aside className="rounded-4xl bg-ink p-7 text-white">
+    <aside className="blueprint rounded-4xl bg-navy p-7 text-white">
       <p className="text-xs font-semibold uppercase tracking-[0.18em] text-white/55">Ready to book?</p>
       <p className="mt-3 text-2xl font-semibold leading-tight tracking-tight">Schedule online in minutes.</p>
       <p className="mt-3 text-sm leading-relaxed text-white/65">

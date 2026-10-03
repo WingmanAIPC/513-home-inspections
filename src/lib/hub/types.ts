@@ -60,7 +60,12 @@ export const FOUNDATIONS = ["Basement", "Crawl space", "Slab", "Unknown"] as con
 export type Inspection = {
   id: string;
   clientId: string;
+  /** Buyer's agent (or the seller's own agent on a pre-listing job): usually who referred the work. */
   agentId?: string;
+  /** Listing agent on a purchase: represents the seller and controls access to the home. */
+  listingAgentId?: string;
+  /** The client agreed that their agent may receive the report. */
+  shareWithAgent: boolean;
   address: string;
   city: string;
   zip: string;
@@ -107,7 +112,13 @@ export type HubState = {
   /** Service slug → fee in dollars. Sample values until the owners set their own. */
   fees: Record<string, number>;
   lessonsDone: string[];
+  /** Newest first. A plain record of anything that left this device. */
+  activity: Activity[];
 };
+
+export type ActivityKind = "ai" | "export" | "copy" | "import";
+
+export type Activity = { id: string; at: string; kind: ActivityKind; detail: string };
 
 /** What the intake form collects; also the shape the AI extractor returns. */
 export type IntakeDraft = {
@@ -117,6 +128,10 @@ export type IntakeDraft = {
   agentName: string;
   agentCompany: string;
   agentPhone: string;
+  listingAgentName: string;
+  listingAgentCompany: string;
+  listingAgentPhone: string;
+  shareWithAgent: boolean;
   address: string;
   city: string;
   zip: string;

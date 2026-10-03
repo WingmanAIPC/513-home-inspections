@@ -48,8 +48,8 @@ export function BookingForm({ defaultService }: { defaultService?: string }) {
       });
       const json = (await res.json()) as { ok: boolean; delivered?: boolean; error?: string };
       if (!json.ok) throw new Error(json.error ?? "Something went wrong.");
-      // Also drop the request into the hub's lead inbox (this browser only until a database is connected).
-      hub.addLead({ ...lead, source: "Website", preferredDate: lead.preferredDate || undefined });
+      // Demo mode has no database, so drop the request into this browser's copy of the hub.
+      if (!hub.remote) hub.addLead({ ...lead, source: "Website", preferredDate: lead.preferredDate || undefined });
       setResult({ delivered: Boolean(json.delivered), name: lead.name.split(" ")[0] ?? "" });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong. Please call us instead.");
@@ -82,8 +82,8 @@ export function BookingForm({ defaultService }: { defaultService?: string }) {
               </p>
             ) : (
               <p className="mt-3 max-w-sm rounded-2xl bg-tint-peach px-4 py-3 text-sm leading-relaxed text-ink/80">
-                Demo mode: this request was saved to the hub in this browser, but it has not been sent to anyone yet.
-                Set <code className="font-mono text-xs">LEAD_WEBHOOK_URL</code> to deliver requests.
+                Demo mode: this request has not been sent to anyone yet. Connect the database or set{" "}
+                <code className="font-mono text-xs">LEAD_WEBHOOK_URL</code> to deliver requests.
               </p>
             )}
             <div className="mt-7 flex flex-col gap-2.5 sm:flex-row">

@@ -13,6 +13,10 @@ export function Hero() {
     <section className="relative overflow-hidden pt-28 sm:pt-36">
       <div
         aria-hidden
+        className="blueprint-light pointer-events-none absolute inset-x-0 top-0 h-[44rem] [mask-image:linear-gradient(to_bottom,black_30%,transparent)]"
+      />
+      <div
+        aria-hidden
         className="pointer-events-none absolute inset-x-0 top-0 h-[44rem] bg-[radial-gradient(60%_60%_at_85%_10%,rgb(200_55_45/0.10),transparent_70%),radial-gradient(50%_50%_at_10%_0%,rgb(42_90_170/0.12),transparent_70%)]"
       />
 
@@ -23,6 +27,8 @@ export function Hero() {
               <ShieldCheck className="size-3.5" />
             </span>
             InterNACHI Certified Professional Inspector
+            <span aria-hidden className="h-3 w-px bg-line max-sm:hidden" />
+            <span className="text-muted max-sm:hidden">Fairfield, OH</span>
           </div>
 
           <h1

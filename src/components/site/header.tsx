@@ -4,8 +4,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { ArrowUpRight, CalendarCheck, ChevronDown, Menu, Phone, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
-import { business, media } from "@/lib/site/business";
+import { useEffect, useState } from "react";
+import { Logo } from "@/components/brand";
+import { business } from "@/lib/site/business";
 import { services } from "@/lib/site/services";
 import { cn } from "@/lib/utils";
 import { ButtonLink, serviceIcons } from "./ui";
@@ -17,37 +18,6 @@ const NAV = [
   { href: "/blog", label: "Blog" },
   { href: "/contact", label: "Contact" },
 ];
-
-export function Logo({ className }: { className?: string }) {
-  const ref = useRef<HTMLImageElement>(null);
-  const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    const img = ref.current;
-    if (img?.complete && img.naturalWidth === 0) setFailed(true);
-  }, []);
-
-  if (failed) {
-    return (
-      <span className={cn("flex items-baseline gap-1.5 font-semibold tracking-tight", className)}>
-        <span className="text-2xl text-brand">513</span>
-        <span className="text-sm uppercase tracking-[0.14em] text-navy">Home Inspections</span>
-      </span>
-    );
-  }
-  return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      ref={ref}
-      src={media.logo}
-      alt="513 Home Inspections, LLC"
-      width={296}
-      height={154}
-      onError={() => setFailed(true)}
-      className={cn("h-11 w-auto", className)}
-    />
-  );
-}
 
 export function Header() {
   const pathname = usePathname();

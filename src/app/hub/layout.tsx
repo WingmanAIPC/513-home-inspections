@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { HubShell } from "@/components/hub/shell";
 
 export const metadata: Metadata = {
   title: { default: "513 Hub", template: "%s | 513 Hub" },
@@ -7,5 +6,5 @@ export const metadata: Metadata = {
 };
 
 export default function HubLayout({ children }: LayoutProps<"/hub">) {
-  return <HubShell>{children}</HubShell>;
+  return children;
 }

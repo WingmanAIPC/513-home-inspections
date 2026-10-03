@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { extractBasic } from "@/lib/ai/basic";
-import { AiUnavailable, describeAiError, extractIntake } from "@/lib/ai/claude";
+import { AiUnavailable, describeAiError, extractIntake } from "@/lib/ai/openrouter";
 
 const Body = z.object({
   text: z.string().trim().min(10, "Paste a little more text first.").max(60_000, "That note is too long to read in one go."),
@@ -16,7 +16,7 @@ export async function POST(request: Request) {
   const { text, today } = parsed.data;
 
   try {
-    return Response.json({ mode: "claude", fields: await extractIntake(text, today) });
+    return Response.json({ mode: "ai", fields: await extractIntake(text, today) });
   } catch (error) {
     if (error instanceof AiUnavailable) {
       return Response.json({ mode: "basic", fields: extractBasic(text) });

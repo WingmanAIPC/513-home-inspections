@@ -101,6 +101,21 @@ export default function HomePage() {
         </Reveal>
       </section>
 
+      {/* Credentials */}
+      <section className="container-site pt-6">
+        <Reveal>
+          <ul className="flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-xs font-semibold uppercase tracking-[0.14em] text-muted">
+            {business.licenses.slice(0, 5).map((license) => (
+              <li key={license.label} className="flex items-center gap-2">
+                <span aria-hidden className="size-1.5 rounded-full bg-brand" />
+                {license.label}
+                <span className="font-normal normal-case tracking-normal text-subtle">{license.value}</span>
+              </li>
+            ))}
+          </ul>
+        </Reveal>
+      </section>
+
       {/* Services */}
       <section id="services" className="container-site py-20 md:py-28">
         <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">

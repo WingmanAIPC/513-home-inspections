@@ -1,23 +1,30 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   Cable,
   CalendarDays,
   ClipboardList,
   Ellipsis,
+  CloudAlert,
+  CloudCheck,
   ExternalLink,
   GraduationCap,
   Inbox,
   LayoutDashboard,
+  LoaderCircle,
+  Lock,
+  LogOut,
   Plus,
   Settings,
   Users,
   type LucideIcon,
 } from "lucide-react";
 import { createContext, useContext, useState, type ReactNode } from "react";
-import { useHub } from "@/lib/hub/store";
+import { Logo, Mark } from "@/components/brand";
+import { useServerStatus } from "@/lib/hub/status";
+import { hub, useHub, useHubSession, useSyncPhase, type HubSession, type HubUser, type SyncPhase } from "@/lib/hub/store";
 import type { HubState } from "@/lib/hub/types";
 import { cn } from "@/lib/utils";
 import { btn, Drawer } from "./ui";
@@ -47,39 +54,38 @@ export function useHubState() {
 const isActive = (pathname: string, href: string) =>
   href === "/hub" ? pathname === "/hub" : pathname.startsWith(href);
 
-function Mark() {
-  return (
-    <span className="grid size-10 shrink-0 place-items-center rounded-full bg-ink text-[13px] font-bold tracking-tight text-white">
-      513
-    </span>
-  );
-}
 
 export function HubShell({ children }: { children: ReactNode }) {
   const state = useHub();
+  const session = useHubSession();
+  const sync = useSyncPhase();
+  const server = useServerStatus();
+  const user = session.status === "ready" ? session.user : null;
+  // Demo mode holds sample data in the browser; with a database the records are real.
+  const demo = session.status === "local";
   const pathname = usePathname();
+  const router = useRouter();
   const [moreOpen, setMoreOpen] = useState(false);
+
+  async function lockHub() {
+    await fetch("/api/hub/logout", { method: "POST" }).catch(() => null);
+    router.replace("/hub/login");
+  }
   const newLeads = state?.leads.filter((lead) => lead.stage === "new").length ?? 0;
 
-  const badge = (href: string) =>
-    href === "/hub/leads" && newLeads > 0 ? (
-      <span className="ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-brand px-1.5 text-[11px] font-bold text-white">
-        {newLeads}
-      </span>
-    ) : null;
-
   return (
-    <div className="min-h-dvh bg-[#efeee9] text-ink lg:grid lg:grid-cols-[15.5rem_1fr]">
-      {/* Sidebar (laptop) */}
-      <aside className="sticky top-0 hidden h-dvh flex-col border-r border-line bg-white px-4 py-5 lg:flex">
-        <Link href="/hub" className="flex items-center gap-3 px-2">
-          <Mark />
-          <span>
-            <span className="block text-sm font-semibold leading-tight">513 Hub</span>
-            <span className="block text-xs text-muted">Home Inspections</span>
-          </span>
+    <div className="min-h-dvh bg-paper text-ink lg:grid lg:grid-cols-[16rem_1fr]">
+      {/* Sidebar (laptop): the same navy, grid and roofline as the website */}
+      <aside className="blueprint sticky top-0 hidden h-dvh flex-col overflow-hidden bg-navy px-4 py-6 text-white lg:flex">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -bottom-32 -left-24 size-80 rounded-full bg-[radial-gradient(closest-side,rgb(200_55_45/0.38),transparent)]"
+        />
+        <Link href="/hub" className="relative px-2">
+          <Logo variant="hub" onDark />
         </Link>
-        <nav aria-label="Hub" className="mt-8 grid gap-1">
+
+        <nav aria-label="Hub" className="relative mt-9 grid gap-1">
           {NAV.map((item) => {
             const active = isActive(pathname, item.href);
             return (
@@ -89,57 +95,103 @@ export function HubShell({ children }: { children: ReactNode }) {
                 aria-current={active ? "page" : undefined}
                 className={cn(
                   "flex items-center gap-3 rounded-2xl px-3 py-2.5 text-sm font-semibold transition",
-                  active ? "bg-ink text-white" : "text-muted hover:bg-tint-sand hover:text-ink",
+                  active ? "bg-white text-navy shadow-soft" : "text-white/65 hover:bg-white/10 hover:text-white",
                 )}
               >
-                <item.icon className="size-[18px]" />
+                <item.icon className={cn("size-[18px]", active && "text-brand")} />
                 {item.label}
-                {!active && badge(item.href)}
+                {item.href === "/hub/leads" && newLeads > 0 && (
+                  <span className="ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-brand px-1.5 text-[11px] font-bold text-white">
+                    {newLeads}
+                  </span>
+                )}
               </Link>
             );
           })}
         </nav>
-        <div className="mt-auto space-y-3">
-          <div className="rounded-2xl bg-tint-peach p-3.5 text-xs leading-relaxed text-ink/75">
-            <p className="font-semibold text-ink">Sample data</p>
-            Everything here is example data stored in this browser. Reset it any time in Settings.
+
+        <div className="relative mt-auto space-y-3">
+          {demo ? (
+            <div className="rounded-2xl border border-white/10 bg-white/[0.06] p-3.5 text-xs leading-relaxed text-white/65">
+              <p className="font-semibold text-white">Sample data</p>
+              Everything here is example data stored in this browser. Reset it any time in Settings.
+            </div>
+          ) : (
+            user && (
+              <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.06] p-3">
+                <UserFace user={user} className="size-9" />
+                <div className="min-w-0 text-xs leading-snug">
+                  <p className="truncate font-semibold text-white">{user.name}</p>
+                  <p className="truncate text-white/55">{user.email}</p>
+                </div>
+              </div>
+            )
+          )}
+          <div className="flex items-center justify-between px-2 text-sm font-medium text-white/60">
+            <Link href="/" className="flex items-center gap-2 hover:text-white">
+              <ExternalLink className="size-4" />
+              View website
+            </Link>
+            {user ? (
+              <button type="button" onClick={() => hub.signOut()} className="flex items-center gap-1.5 hover:text-white">
+                <LogOut className="size-3.5" />
+                Sign out
+              </button>
+            ) : (
+              server?.access === "passcode" && (
+                <button type="button" onClick={lockHub} className="flex items-center gap-1.5 hover:text-white">
+                  <Lock className="size-3.5" />
+                  Lock
+                </button>
+              )
+            )}
           </div>
-          <Link href="/" className="flex items-center gap-2 px-2 text-sm font-medium text-muted hover:text-ink">
-            <ExternalLink className="size-4" />
-            View website
-          </Link>
         </div>
       </aside>
 
       <div className="min-w-0">
         {/* Top bar */}
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-line bg-[#efeee9]/90 px-4 backdrop-blur sm:px-6 lg:px-8">
-          <Link href="/hub" className="flex items-center gap-2.5 lg:hidden">
-            <Mark />
-            <span className="text-sm font-semibold">513 Hub</span>
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-line bg-paper/90 px-4 backdrop-blur sm:px-6 lg:px-8">
+          <Link href="/hub" className="lg:hidden">
+            <Logo variant="hub" markClassName="size-9" />
           </Link>
           <p suppressHydrationWarning className="hidden text-sm text-muted lg:block">
             {new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}
           </p>
           <div className="flex items-center gap-2">
-            <span className="rounded-full bg-tint-peach px-3 py-1.5 text-xs font-semibold text-[#8a4b12] lg:hidden">
-              Sample data
-            </span>
-            <Link href="/hub/inspections/new" className={btn("primary", "max-sm:hidden")}>
+            {demo && (
+              <span className="rounded-full bg-tint-peach px-3 py-1.5 text-xs font-semibold text-[#8a4b12] lg:hidden">Sample data</span>
+            )}
+            {user && <SyncBadge phase={sync} />}
+            <Link href="/hub/inspections/new" className={btn("brand", "max-sm:hidden")}>
               <Plus className="size-4" />
               New inspection
             </Link>
-            <span
-              title="Andy & Cheryl Waldner"
-              className="grid size-10 place-items-center rounded-full bg-white text-xs font-bold text-ink shadow-soft"
-            >
-              A+C
-            </span>
+            {user ? (
+              <UserFace user={user} className="size-10 max-sm:hidden" />
+            ) : (
+              <span
+                title="Andy & Cheryl Waldner"
+                className="grid size-10 place-items-center rounded-full bg-navy text-[11px] font-bold tracking-tight text-white max-sm:hidden"
+              >
+                A+C
+              </span>
+            )}
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-[82rem] px-4 pb-28 pt-6 sm:px-6 lg:px-8 lg:pb-12">
-          {state ? <HubContext.Provider value={state}>{children}</HubContext.Provider> : <Skeleton />}
+        <main className="mx-auto w-full max-w-[82rem] px-4 pb-28 pt-7 sm:px-6 lg:px-8 lg:pb-10">
+          {session.status === "denied" || session.status === "setup" || session.status === "error" ? (
+            <Blocked session={session} />
+          ) : state ? (
+            <HubContext.Provider value={state}>{children}</HubContext.Provider>
+          ) : (
+            <Skeleton />
+          )}
+          <p className="mt-12 hidden items-center gap-2 text-xs text-subtle lg:flex">
+            <Mark className="size-5" />
+            513 Home Inspections · <em className="font-serif text-sm italic">Modern inspections, old-school integrity.</em>
+          </p>
         </main>
       </div>
 
@@ -157,10 +209,10 @@ export function HubShell({ children }: { children: ReactNode }) {
               aria-current={active ? "page" : undefined}
               className={cn(
                 "relative flex flex-col items-center gap-1 py-2.5 text-[11px] font-semibold",
-                active ? "text-ink" : "text-subtle",
+                active ? "text-navy" : "text-subtle",
               )}
             >
-              <span className={cn("grid h-7 w-12 place-items-center rounded-full transition", active && "bg-ink text-white")}>
+              <span className={cn("grid h-7 w-12 place-items-center rounded-full transition", active && "bg-navy text-white")}>
                 <item.icon className="size-[18px]" />
               </span>
               {item.short ?? item.label}
@@ -177,7 +229,7 @@ export function HubShell({ children }: { children: ReactNode }) {
           onClick={() => setMoreOpen(true)}
           className={cn(
             "flex flex-col items-center gap-1 py-2.5 text-[11px] font-semibold",
-            NAV.slice(4).some((item) => isActive(pathname, item.href)) ? "text-ink" : "text-subtle",
+            NAV.slice(4).some((item) => isActive(pathname, item.href)) ? "text-navy" : "text-subtle",
           )}
         >
           <span className="grid h-7 w-12 place-items-center">
@@ -189,17 +241,29 @@ export function HubShell({ children }: { children: ReactNode }) {
 
       <Drawer open={moreOpen} onClose={() => setMoreOpen(false)} title="More">
         <div className="grid gap-2" onClick={() => setMoreOpen(false)}>
-          {[...NAV.slice(4), { href: "/hub/inspections/new", label: "New inspection", icon: Plus }, { href: "/", label: "View website", icon: ExternalLink }].map(
-            (item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className="flex items-center gap-3 rounded-2xl bg-white px-4 py-3.5 text-[15px] font-semibold text-ink"
-              >
-                <item.icon className="size-5 text-muted" />
-                {item.label}
-              </Link>
-            ),
+          {[
+            ...NAV.slice(4),
+            { href: "/hub/inspections/new", label: "New inspection", icon: Plus },
+            { href: "/", label: "View website", icon: ExternalLink },
+          ].map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              className="flex items-center gap-3 rounded-2xl bg-white px-4 py-3.5 text-[15px] font-semibold text-ink"
+            >
+              <item.icon className="size-5 text-brand" />
+              {item.label}
+            </Link>
+          ))}
+          {(user || server?.access === "passcode") && (
+            <button
+              type="button"
+              onClick={user ? () => hub.signOut() : lockHub}
+              className="flex items-center gap-3 rounded-2xl bg-white px-4 py-3.5 text-left text-[15px] font-semibold text-ink"
+            >
+              {user ? <LogOut className="size-5 text-brand" /> : <Lock className="size-5 text-brand" />}
+              {user ? `Sign out (${user.email})` : "Lock the hub"}
+            </button>
           )}
         </div>
       </Drawer>
@@ -210,13 +274,80 @@ export function HubShell({ children }: { children: ReactNode }) {
 function Skeleton() {
   return (
     <div className="animate-pulse space-y-4" aria-busy aria-label="Loading">
-      <div className="h-8 w-56 rounded-full bg-white" />
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="h-9 w-64 rounded-full bg-white" />
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {Array.from({ length: 4 }, (_, i) => (
           <div key={i} className="h-36 rounded-3xl bg-white" />
         ))}
       </div>
       <div className="h-80 rounded-3xl bg-white" />
+    </div>
+  );
+}
+
+function UserFace({ user, className }: { user: HubUser; className?: string }) {
+  const initials = user.name
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? "")
+    .join("");
+  return user.avatar ? (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={user.avatar} alt={user.name} title={user.email} referrerPolicy="no-referrer" className={cn("shrink-0 rounded-full object-cover", className)} />
+  ) : (
+    <span title={user.email} className={cn("grid shrink-0 place-items-center rounded-full bg-white text-[11px] font-bold text-navy", className)}>
+      {initials}
+    </span>
+  );
+}
+
+/** Tells the owners whether their last change has reached the database. */
+function SyncBadge({ phase }: { phase: SyncPhase }) {
+  if (phase === "error") {
+    return (
+      <span role="status" className="flex items-center gap-1.5 rounded-full bg-tint-pink px-3 py-1.5 text-xs font-semibold text-brand-600">
+        <CloudAlert className="size-3.5" />
+        Not saved. Check your connection
+      </span>
+    );
+  }
+  return (
+    <span role="status" className="flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-muted max-sm:hidden">
+      {phase === "saving" ? <LoaderCircle className="size-3.5 animate-spin" /> : <CloudCheck className="size-3.5 text-[#11794d]" />}
+      {phase === "saving" ? "Saving" : "Saved"}
+    </span>
+  );
+}
+
+/** Shown instead of the hub when the signed-in account cannot use it. */
+function Blocked({ session }: { session: Extract<HubSession, { status: "denied" | "setup" | "error" }> }) {
+  const copy =
+    session.status === "denied"
+      ? {
+          title: "This account does not have access",
+          body: `${session.email || "This Google account"} is not on the hub's member list. Sign in with the account that was invited, or ask for this one to be added.`,
+        }
+      : session.status === "setup"
+        ? { title: "The database is not ready yet", body: session.message }
+        : { title: "The hub could not load", body: session.message };
+  return (
+    <div className="mx-auto mt-10 max-w-md rounded-4xl border border-line bg-white p-8 text-center">
+      <span className="mx-auto grid size-14 place-items-center rounded-full bg-tint-peach text-[#8a4b12]">
+        <Lock className="size-6" />
+      </span>
+      <h1 className="mt-5 text-xl font-semibold tracking-tight text-ink">{copy.title}</h1>
+      <p className="mt-2 text-sm leading-relaxed text-muted">{copy.body}</p>
+      <div className="mt-6 flex justify-center gap-2">
+        {session.status === "error" && (
+          <button type="button" onClick={() => window.location.reload()} className={btn("primary")}>
+            Try again
+          </button>
+        )}
+        <button type="button" onClick={() => hub.signOut()} className={btn("outline")}>
+          <LogOut className="size-4" />
+          Sign out
+        </button>
+      </div>
     </div>
   );
 }

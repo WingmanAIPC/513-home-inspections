@@ -1,6 +1,17 @@
-import { hasClaude } from "@/lib/ai/claude";
+import { aiModel, hasAi } from "@/lib/ai/openrouter";
+import { lockEnabled } from "@/lib/hub/lock";
+import { supabaseEnabled } from "@/lib/supabase/config";
+import { hasServiceKey } from "@/lib/supabase/server";
 
-/** Tells the Connections screen which server-side integrations are configured. Never returns the secrets themselves. */
+/** Tells the hub which server-side pieces are configured. Never returns the secrets themselves. */
 export function GET() {
-  return Response.json({ claude: hasClaude(), leadWebhook: Boolean(process.env.LEAD_WEBHOOK_URL) });
+  return Response.json({
+    ai: hasAi(),
+    model: aiModel(),
+    /** Website requests reach the owners (database and/or webhook). */
+    leadDelivery: Boolean(process.env.LEAD_WEBHOOK_URL) || (supabaseEnabled && hasServiceKey()),
+    /** How the hub is protected: Google sign-in, a shared passcode, or nothing. */
+    access: supabaseEnabled ? "google" : lockEnabled() ? "passcode" : "open",
+    database: supabaseEnabled,
+  });
 }

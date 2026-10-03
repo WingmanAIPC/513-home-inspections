@@ -1,9 +1,9 @@
 import { z } from "zod";
 import { draftBasic } from "@/lib/ai/basic";
-import { AiUnavailable, describeAiError, draftMessage } from "@/lib/ai/claude";
+import { AiUnavailable, describeAiError, draftMessage } from "@/lib/ai/openrouter";
 
 const Body = z.object({
-  kind: z.enum(["lead-reply", "lead-follow-up", "review-request", "agent-thanks"]),
+  kind: z.enum(["lead-reply", "lead-follow-up", "review-request", "agent-thanks", "agent-check-in"]),
   details: z.record(z.string(), z.string().max(4000)),
 });
 
@@ -14,7 +14,7 @@ export async function POST(request: Request) {
   const { kind, details } = parsed.data;
 
   try {
-    return Response.json({ mode: "claude", text: await draftMessage(kind, details) });
+    return Response.json({ mode: "ai", text: await draftMessage(kind, details) });
   } catch (error) {
     if (error instanceof AiUnavailable) {
       return Response.json({ mode: "template", text: draftBasic(kind, details) });

@@ -2,11 +2,12 @@
 
 import { LoaderCircle, Mail, MessageSquare, RotateCcw, Sparkles } from "lucide-react";
 import { useState } from "react";
+import { hub } from "@/lib/hub/store";
 import { services } from "@/lib/site/services";
 import { cn } from "@/lib/utils";
 import { btn, Button, CopyButton } from "./ui";
 
-type DraftKind = "lead-reply" | "lead-follow-up" | "review-request" | "agent-thanks";
+type DraftKind = "lead-reply" | "lead-follow-up" | "review-request" | "agent-thanks" | "agent-check-in";
 
 /**
  * Drafts a message through /api/ai/draft and lets Cheryl edit it before it
@@ -27,7 +28,7 @@ export function DraftPanel({
   label?: string;
 }) {
   const [text, setText] = useState("");
-  const [mode, setMode] = useState<"claude" | "template" | null>(null);
+  const [mode, setMode] = useState<"ai" | "template" | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -40,10 +41,11 @@ export function DraftPanel({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ kind, details }),
       });
-      const json = (await res.json()) as { text?: string; mode?: "claude" | "template"; error?: string };
+      const json = (await res.json()) as { text?: string; mode?: "ai" | "template"; error?: string };
       if (!res.ok || !json.text) throw new Error(json.error ?? "Could not draft a message.");
       setText(json.text);
       setMode(json.mode ?? null);
+      if (json.mode === "ai") hub.logActivity("ai", `Sent ${details.name || "contact"}'s details to the AI for a draft message`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not draft a message.");
     } finally {
@@ -77,7 +79,7 @@ export function DraftPanel({
           Draft
         </p>
         <span className="rounded-full bg-white/70 px-2.5 py-1 text-[11px] font-semibold text-navy">
-          {mode === "claude" ? "Written by Claude" : "Template (AI not connected)"}
+          {mode === "ai" ? "Written by AI" : "Template (AI not connected)"}
         </span>
       </div>
       <textarea

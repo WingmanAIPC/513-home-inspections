@@ -1,15 +1,15 @@
 import Link from "next/link";
 import { ArrowUpRight, Mail, MapPin, Phone } from "lucide-react";
+import { Logo } from "@/components/brand";
 import { business } from "@/lib/site/business";
 import { cities, cityPath, featuredCities } from "@/lib/site/cities";
 import { services } from "@/lib/site/services";
-import { Logo } from "./header";
 import { ButtonLink } from "./ui";
 
 export function CtaBand() {
   return (
     <section className="container-site pb-20 md:pb-28">
-      <div className="relative overflow-hidden rounded-5xl bg-navy px-6 py-14 text-white sm:px-12 md:py-20">
+      <div className="blueprint relative overflow-hidden rounded-5xl bg-navy px-6 py-14 text-white sm:px-12 md:py-20">
         <div
           aria-hidden
           className="absolute -right-24 -top-32 size-[28rem] rounded-full bg-[radial-gradient(closest-side,rgb(200_55_45/0.55),transparent)]"
@@ -51,7 +51,8 @@ export function Footer() {
     <footer className="border-t border-line bg-white pb-24 md:pb-0">
       <div className="container-site grid gap-12 py-16 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
         <div>
-          <Logo className="h-14" />
+          <Logo markClassName="size-12" />
+          <p className="mt-5 font-serif text-xl italic text-ink">Modern inspections, old-school integrity.</p>
           <p className="mt-5 max-w-xs text-sm leading-relaxed text-muted">
             InterNACHI Certified Professional Inspector serving Greater Cincinnati to Dayton. Family owned and operated.
           </p>

@@ -5,7 +5,7 @@ import type { Contact, HubState, Inspection, Lead, LeadSource } from "./types";
 // has something realistic to show. Dates are generated relative to today so the
 // demo always looks current. Bump STATE_VERSION to force a reseed.
 
-export const STATE_VERSION = 4;
+export const STATE_VERSION = 5;
 
 /** Placeholder fees so intake can total a job. The owners set real ones in Settings. */
 export const SAMPLE_FEES: Record<string, number> = {
@@ -62,7 +62,14 @@ const AGENTS: Omit<Contact, "createdAt">[] = [
   { id: "ag_3", type: "agent", name: "Brooke Ansel", company: "Tri-County Realty Partners", phone: "(513) 555-0188", email: "brooke@example.com", city: "Fairfield", notes: "Listing agent. Good source for pre-listing inspections." },
   { id: "ag_4", type: "agent", name: "Samir Qureshi", company: "Riverbend Real Estate", phone: "(513) 555-0163", email: "samir@example.com", city: "Mason", notes: "Works with investors. Asks for the 5-point with same-day turnaround." },
   { id: "ag_5", type: "agent", name: "Kara Linden", company: "Butler County Homes", phone: "(513) 555-0129", email: "kara@example.com", city: "Hamilton", notes: "Met at the August broker open. Has sent two clients so far." },
+  { id: "ag_6", type: "agent", name: "Nate Abernathy", company: "Queen City Home Group", phone: "(513) 555-0175", email: "nate@example.com", city: "Cincinnati", notes: "Mostly a listing agent. Quick to share lockbox codes." },
+  { id: "ag_7", type: "agent", name: "Rosa Villanueva", company: "Warren County Realty", phone: "(513) 555-0111", email: "rosa@example.com", city: "Lebanon", notes: "Sent steady work in the spring, then nothing since. Worth a check-in." },
+  { id: "ag_8", type: "agent", name: "Greg Tanaka", company: "Tri-County Realty Partners", phone: "(513) 555-0138", email: "greg@example.com", city: "Mason", notes: "" },
 ];
+
+// Who refers how much. Rosa only appears in older jobs, so she shows up as "gone quiet".
+const REFERRERS = ["ag_4", "ag_4", "ag_4", "ag_2", "ag_2", "ag_2", "ag_3", "ag_3", "ag_5", "ag_5", "ag_1", "ag_1", "ag_8"];
+const LISTERS = ["ag_6", "ag_6", "ag_3", "ag_8", "ag_1", "ag_5"];
 
 const TRADES: Omit<Contact, "createdAt">[] = [
   { id: "tr_1", type: "trade", name: "Pete Hollowell", company: "Hollowell Roofing", specialty: "Roofing", phone: "(513) 555-0171", email: "office@example.com", city: "Hamilton", notes: "Free estimates within 48 hours." },
@@ -148,7 +155,9 @@ export function buildSeed(): HubState {
       inspections.push({
         id: `in_${inspections.length + 1}`,
         clientId: client.id,
-        agentId: source === "Agent referral" ? pick(AGENTS).id : undefined,
+        agentId: source === "Agent referral" ? (offset < -75 && rand() < 0.4 ? "ag_7" : pick(REFERRERS)) : undefined,
+        listingAgentId: services[0] !== "pre-listing" && rand() < 0.38 ? pick(LISTERS) : undefined,
+        shareWithAgent: source === "Agent referral",
         address: `${100 + Math.floor(rand() * 8900)} ${pick(STREETS)}`,
         city,
         zip,
@@ -178,7 +187,7 @@ export function buildSeed(): HubState {
 
   // This week and next: written by hand so the Today and Schedule views tell a story.
   const upcoming: (Partial<Inspection> & { client: string; day: number; services: string[]; city: string; zip: string; address: string })[] = [
-    { client: "Megan Hartley", day: 0, start: "09:00", address: "5821 Winton Ridge Ln", city: "Fairfield", zip: "45014", services: ["residential-home-inspection", "radon-testing", "wdi-termite"], agentId: "ag_1", source: "Agent referral", yearBuilt: 1987, sqft: 2150, foundation: "Basement", agreementSigned: true, paid: true, inspected: true, access: "Supra lockbox on front door. Buyers arriving at 11:30 for the walkthrough.", notes: "First-time buyers. Asked specifically about the roof age." },
+    { client: "Megan Hartley", day: 0, start: "09:00", address: "5821 Winton Ridge Ln", city: "Fairfield", zip: "45014", services: ["residential-home-inspection", "radon-testing", "wdi-termite"], agentId: "ag_1", listingAgentId: "ag_6", source: "Agent referral", yearBuilt: 1987, sqft: 2150, foundation: "Basement", agreementSigned: true, paid: true, inspected: true, access: "Supra lockbox on front door. Buyers arriving at 11:30 for the walkthrough.", notes: "First-time buyers. Asked specifically about the roof age." },
     { client: "Jordan Sutter", day: 0, start: "13:30", address: "214 Canal View Ave", city: "Hamilton", zip: "45013", services: ["investor-5-point"], agentId: "ag_4", source: "Agent referral", yearBuilt: 1954, sqft: 1320, foundation: "Crawl space", occupied: false, agreementSigned: true, paid: false, access: "Vacant. Code lock 4-1-9-0 on side door.", notes: "Duplex, investor wants numbers tonight." },
     { client: "Priya Raman", day: 1, start: "09:00", address: "7340 Liberty Knoll Dr", city: "West Chester", zip: "45069", services: ["residential-home-inspection", "radon-testing", "sewer-scope"], source: "Website", yearBuilt: 1996, sqft: 2840, foundation: "Basement", agreementSigned: true, paid: true, access: "Seller home, knock first.", notes: "Closing in 12 days." },
     { client: "Tyler Brooks", day: 1, start: "14:00", address: "Lot 42, Shaker Run Blvd", city: "Lebanon", zip: "45036", services: ["new-construction-pre-drywall"], agentId: "ag_2", source: "Agent referral", propertyType: "New construction", sqft: 3100, foundation: "Basement", occupied: false, utilitiesOn: false, agreementSigned: false, paid: false, access: "Meet superintendent at the model home first.", notes: "Builder allows a two-hour window only." },
@@ -186,7 +195,7 @@ export function buildSeed(): HubState {
     { client: "Marcus Delgado", day: 3, start: "09:00", address: "68 Elm Terrace", city: "Middletown", zip: "45044", services: ["pre-listing"], agentId: "ag_3", source: "Agent referral", yearBuilt: 1962, sqft: 1680, foundation: "Basement", agreementSigned: true, paid: false, access: "Owner home all day.", notes: "Listing goes live the following Thursday." },
     { client: "Hannah Whitfield", day: 4, start: "10:00", address: "3015 Harvest Glen Dr", city: "Springboro", zip: "45066", services: ["11-month-warranty"], source: "Repeat client", yearBuilt: 2025, sqft: 2600, foundation: "Basement", agreementSigned: true, paid: true, access: "Owner home.", notes: "We did her pre-drywall last year." },
     { client: "Devon Okafor", day: 6, start: "09:00", address: "452 Old Stone Rd", city: "Loveland", zip: "45140", services: ["residential-home-inspection", "sewer-scope", "mold-testing"], source: "Phone call", yearBuilt: 1941, sqft: 1900, foundation: "Basement", agreementSigned: false, paid: false, access: "Supra lockbox on back door.", notes: "Musty smell in basement per buyer." },
-    { client: "Rachel Lindqvist", day: 7, start: "13:00", address: "909 Meadowlark Pl", city: "Monroe", zip: "45050", services: ["residential-home-inspection", "radon-testing"], agentId: "ag_5", source: "Agent referral", yearBuilt: 2011, sqft: 2300, foundation: "Slab", agreementSigned: false, paid: false, access: "Agent will meet on site.", notes: "" },
+    { client: "Rachel Lindqvist", day: 7, start: "13:00", address: "909 Meadowlark Pl", city: "Monroe", zip: "45050", services: ["residential-home-inspection", "radon-testing"], agentId: "ag_5", listingAgentId: "ag_3", source: "Agent referral", yearBuilt: 2011, sqft: 2300, foundation: "Slab", agreementSigned: false, paid: false, access: "Agent will meet on site.", notes: "" },
   ];
   // Offsets count working days, so nothing in the sample lands on a Sunday (the office is closed).
   const workingDay = (n: number) => {
@@ -218,6 +227,7 @@ export function buildSeed(): HubState {
       inspected: false,
       reportSent: false,
       reviewRequested: false,
+      shareWithAgent: Boolean(job.agentId),
       ...job,
       fee: feeFor(job.services),
       date: addDays(today, day),
@@ -243,5 +253,6 @@ export function buildSeed(): HubState {
     inspections,
     fees: { ...SAMPLE_FEES },
     lessonsDone: [],
+    activity: [],
   };
 }

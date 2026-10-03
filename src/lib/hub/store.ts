@@ -1,20 +1,62 @@
 "use client";
 
 import { useMemo, useSyncExternalStore } from "react";
+import { supabaseBrowser } from "@/lib/supabase/browser";
+import { supabaseEnabled } from "@/lib/supabase/config";
 import { newId } from "@/lib/utils";
-import { buildSeed, STATE_VERSION } from "./seed";
-import type { Contact, HubState, Inspection, Lead, LeadStage } from "./types";
+import { buildSeed, SAMPLE_FEES, STATE_VERSION } from "./seed";
+import type { Activity, ActivityKind, Contact, HubState, Inspection, Lead, LeadStage } from "./types";
 
-// Browser-only store. Everything is kept in localStorage so the hub works as a
-// self-contained demo. The functions below are the whole data API: swapping in
-// a real database later means reimplementing this file, not the screens.
+// The hub's data API. Screens only ever call `hub.*` and `useHub()`.
+//
+// Two backends sit behind it:
+//   remote – Supabase is configured: records live in the database, every
+//            change is saved there, and changes made on another device arrive
+//            live. Requires a signed-in member.
+//   local  – no Supabase: everything is kept in this browser's localStorage,
+//            seeded with sample data. This is the demo mode.
 
+const REMOTE = supabaseEnabled;
 const KEY = "five13.hub";
+/** Identifies this browser tab so it can ignore the echo of its own saves. */
+const CLIENT_ID = newId("tab");
 
 let state: HubState | null = null;
 const listeners = new Set<() => void>();
+const notify = () => listeners.forEach((listener) => listener());
 
-function load(): HubState {
+/* ---------- Session and sync status (remote mode) ---------- */
+
+export type HubUser = { id: string; email: string; name: string; avatar?: string };
+
+export type HubSession =
+  | { status: "local" }
+  | { status: "checking" }
+  | { status: "ready"; user: HubUser }
+  | { status: "denied"; email: string }
+  | { status: "setup"; message: string }
+  | { status: "error"; message: string };
+
+export type SyncPhase = "idle" | "saving" | "saved" | "error";
+
+let session: HubSession = REMOTE ? { status: "checking" } : { status: "local" };
+let syncPhase: SyncPhase = "idle";
+let inFlight = 0;
+let userId = "";
+
+const setSession = (next: HubSession) => {
+  session = next;
+  notify();
+};
+const setSync = (next: SyncPhase) => {
+  if (syncPhase === next) return;
+  syncPhase = next;
+  notify();
+};
+
+/* ---------- Local backend ---------- */
+
+function loadLocal(): HubState {
   try {
     const raw = window.localStorage.getItem(KEY);
     if (raw) {
@@ -27,31 +69,202 @@ function load(): HubState {
   return buildSeed();
 }
 
-function persist(next: HubState) {
-  state = next;
+function saveLocal(next: HubState) {
   try {
     window.localStorage.setItem(KEY, JSON.stringify(next));
   } catch {
     // Storage full or blocked; the session still works in memory.
   }
-  listeners.forEach((listener) => listener());
+}
+
+/* ---------- Remote backend ---------- */
+
+type Kind = "lead" | "contact" | "inspection" | "activity";
+type RecordRow = { kind: Kind; id: string; data: unknown; updated_by?: string | null };
+type SettingRow = { key: string; value: unknown; updated_by?: string | null };
+
+const LISTS = { lead: "leads", contact: "contacts", inspection: "inspections", activity: "activity" } as const satisfies Record<Kind, keyof HubState>;
+const KINDS = Object.keys(LISTS) as Kind[];
+const lessonsKey = () => `lessons:${userId}`;
+
+export const emptyState = (): HubState => ({
+  version: STATE_VERSION,
+  leads: [],
+  contacts: [],
+  inspections: [],
+  fees: { ...SAMPLE_FEES },
+  lessonsDone: [],
+  activity: [],
+});
+
+/** Keeps every list in the order the screens expect, however rows arrive. */
+function sorted(next: HubState): HubState {
+  return {
+    ...next,
+    leads: [...next.leads].sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+    contacts: [...next.contacts].sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+    inspections: [...next.inspections].sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
+    activity: [...next.activity].sort((a, b) => b.at.localeCompare(a.at)),
+  };
+}
+
+async function fetchAllRecords() {
+  const supabase = supabaseBrowser();
+  const rows: RecordRow[] = [];
+  // The API returns at most 1,000 rows per request, so read in pages.
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await supabase.from("hub_records").select("kind,id,data").order("kind").order("id").range(from, from + 999);
+    if (error) throw error;
+    rows.push(...((data ?? []) as RecordRow[]));
+    if (!data || data.length < 1000) return rows;
+  }
+}
+
+let started = false;
+
+async function startRemote() {
+  if (started) return;
+  started = true;
+  const supabase = supabaseBrowser();
+  try {
+    const { data: auth } = await supabase.auth.getUser();
+    const user = auth.user;
+    if (!user) {
+      // The server guard normally redirects before this; cover a session that expired in an open tab.
+      // A full page load (not a client-side route change) so no records linger in memory.
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+      window.location.assign("/hub/login");
+      return;
+    }
+    const { data: member, error: memberError } = await supabase.rpc("is_hub_member");
+    if (memberError) {
+      setSession({ status: "setup", message: "The database tables are not set up yet. Run supabase/schema.sql in the Supabase SQL editor." });
+      return;
+    }
+    if (member !== true) {
+      setSession({ status: "denied", email: user.email ?? "" });
+      return;
+    }
+    userId = user.id;
+
+    const [records, settings] = await Promise.all([fetchAllRecords(), supabase.from("hub_settings").select("key,value")]);
+    if (settings.error) throw settings.error;
+
+    const next = emptyState();
+    for (const row of records) (next[LISTS[row.kind]] as unknown[]).push(row.data);
+    for (const row of (settings.data ?? []) as SettingRow[]) applySetting(next, row);
+    state = sorted(next);
+
+    const meta = user.user_metadata as { full_name?: string; name?: string; avatar_url?: string };
+    setSession({
+      status: "ready",
+      user: { id: user.id, email: user.email ?? "", name: meta.full_name ?? meta.name ?? user.email ?? "Member", avatar: meta.avatar_url },
+    });
+
+    supabase
+      .channel("hub")
+      .on("postgres_changes", { event: "*", schema: "public", table: "hub_records" }, (payload) => {
+        const row = (payload.eventType === "DELETE" ? payload.old : payload.new) as RecordRow;
+        if (!state || !row?.kind || row.updated_by === CLIENT_ID) return;
+        const list = LISTS[row.kind];
+        const rest = (state[list] as { id: string }[]).filter((item) => item.id !== row.id);
+        state = sorted({ ...state, [list]: payload.eventType === "DELETE" ? rest : [...rest, row.data] });
+        notify();
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "hub_settings" }, (payload) => {
+        const row = payload.new as SettingRow;
+        if (!state || !row?.key || row.updated_by === CLIENT_ID) return;
+        const next = { ...state };
+        applySetting(next, row);
+        state = next;
+        notify();
+      })
+      .subscribe();
+  } catch (error) {
+    started = false;
+    setSession({ status: "error", message: error instanceof Error ? error.message : "Could not load the hub. Check your connection and reload." });
+  }
+}
+
+function applySetting(target: HubState, row: SettingRow) {
+  if (row.key === "fees" && row.value && typeof row.value === "object") target.fees = { ...SAMPLE_FEES, ...(row.value as Record<string, number>) };
+  if (row.key === lessonsKey() && Array.isArray(row.value)) target.lessonsDone = row.value as string[];
+}
+
+/** Works out what changed between two states and saves just that. */
+function pushChanges(prev: HubState, next: HubState) {
+  const supabase = supabaseBrowser();
+  const jobs: PromiseLike<{ error: unknown }>[] = [];
+
+  for (const kind of KINDS) {
+    const before = prev[LISTS[kind]] as { id: string }[];
+    const after = next[LISTS[kind]] as { id: string }[];
+    if (before === after) continue;
+    const beforeById = new Map(before.map((item) => [item.id, item]));
+    const afterIds = new Set(after.map((item) => item.id));
+    const changed = after.filter((item) => beforeById.get(item.id) !== item);
+    const removed = before.filter((item) => !afterIds.has(item.id)).map((item) => item.id);
+
+    for (let i = 0; i < changed.length; i += 200) {
+      const rows = changed.slice(i, i + 200).map((item) => ({ kind, id: item.id, data: item, updated_by: CLIENT_ID }));
+      jobs.push(supabase.from("hub_records").upsert(rows, { onConflict: "kind,id" }));
+    }
+    for (let i = 0; i < removed.length; i += 200) {
+      jobs.push(supabase.from("hub_records").delete().eq("kind", kind).in("id", removed.slice(i, i + 200)));
+    }
+  }
+  if (prev.fees !== next.fees) {
+    jobs.push(supabase.from("hub_settings").upsert({ key: "fees", value: next.fees, updated_by: CLIENT_ID }));
+  }
+  if (prev.lessonsDone !== next.lessonsDone && userId) {
+    jobs.push(supabase.from("hub_settings").upsert({ key: lessonsKey(), value: next.lessonsDone, updated_by: CLIENT_ID }));
+  }
+  if (jobs.length === 0) return;
+
+  inFlight += 1;
+  setSync("saving");
+  Promise.all(jobs)
+    .then((results) => {
+      inFlight -= 1;
+      if (results.some((result) => result.error)) setSync("error");
+      else if (inFlight === 0 && syncPhase !== "error") setSync("saved");
+    })
+    .catch(() => {
+      inFlight -= 1;
+      setSync("error");
+    });
+}
+
+/* ---------- Shared plumbing ---------- */
+
+function persist(next: HubState) {
+  const prev = state;
+  state = next;
+  if (REMOTE) {
+    if (prev) pushChanges(prev, next);
+  } else saveLocal(next);
+  notify();
 }
 
 function getSnapshot() {
-  if (!state) {
-    state = load();
-    try {
-      window.localStorage.setItem(KEY, JSON.stringify(state));
-    } catch {}
+  if (!state && !REMOTE) {
+    state = loadLocal();
+    saveLocal(state);
   }
   return state;
 }
 
 function subscribe(listener: () => void) {
   listeners.add(listener);
+  if (REMOTE) {
+    void startRemote();
+    return () => {
+      listeners.delete(listener);
+    };
+  }
   const onStorage = (event: StorageEvent) => {
     if (event.key === KEY) {
-      state = load();
+      state = loadLocal();
       listener();
     }
   };
@@ -62,9 +275,16 @@ function subscribe(listener: () => void) {
   };
 }
 
-const update = (fn: (current: HubState) => HubState) => persist(fn(getSnapshot()));
+/** Applies a change. Does nothing while the hub is still loading. */
+const update = (fn: (current: HubState) => HubState) => {
+  const current = getSnapshot();
+  if (current) persist(fn(current));
+};
 
 export const hub = {
+  /** True when records are stored in the database rather than this browser. */
+  remote: REMOTE,
+
   addLead(lead: Omit<Lead, "id" | "createdAt" | "stage" | "notes"> & Partial<Pick<Lead, "stage" | "notes">>) {
     const created: Lead = { stage: "new", notes: "", ...lead, id: newId("ld"), createdAt: new Date().toISOString() };
     update((s) => ({ ...s, leads: [created, ...s.leads] }));
@@ -106,14 +326,71 @@ export const hub = {
         : [...s.lessonsDone, lessonId],
     }));
   },
+  /** Records something that left the hub (sent to AI, copied, exported). Keeps the latest 40. */
+  logActivity(kind: ActivityKind, detail: string) {
+    const entry: Activity = { id: newId("ac"), at: new Date().toISOString(), kind, detail };
+    update((s) => ({ ...s, activity: [entry, ...s.activity].slice(0, 40) }));
+  },
+  addContacts(contacts: Omit<Contact, "id" | "createdAt">[]) {
+    const now = new Date().toISOString();
+    const created = contacts.map((contact) => ({ ...contact, id: newId(contact.type.slice(0, 2)), createdAt: now }));
+    update((s) => ({ ...s, contacts: [...created, ...s.contacts] }));
+    return created.length;
+  },
+  /** Swaps in a whole saved state (used when restoring a backup). */
+  replace(next: HubState) {
+    persist(sorted({ ...next, version: STATE_VERSION }));
+  },
+  /** Demo mode: back to the starting examples. */
   reset() {
     persist(buildSeed());
   },
+  /** Adds the example records on top of whatever is already there. Nothing is removed. */
+  addSampleData() {
+    const seed = buildSeed();
+    const merge = <T extends { id: string }>(existing: T[], samples: T[]) => {
+      const ids = new Set(existing.map((item) => item.id));
+      return [...existing, ...samples.filter((item) => !ids.has(item.id))];
+    };
+    update((s) =>
+      sorted({ ...s, leads: merge(s.leads, seed.leads), contacts: merge(s.contacts, seed.contacts), inspections: merge(s.inspections, seed.inspections) }),
+    );
+  },
+  /** Removes every lead, contact, inspection and activity entry. Prices and lesson progress stay. */
+  eraseAll() {
+    update((s) => ({ ...s, leads: [], contacts: [], inspections: [], activity: [] }));
+  },
+  async signOut() {
+    if (REMOTE) await supabaseBrowser().auth.signOut();
+    // A full page load so the signed-out browser keeps no records in memory.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+    window.location.assign("/hub/login");
+  },
 };
 
-/** Returns null during server render and the first client paint. */
+/** The hub's records. Null during server render, the first client paint, and while loading from the database. */
 export function useHub() {
   return useSyncExternalStore(subscribe, getSnapshot, () => null);
+}
+
+const serverSession: HubSession = REMOTE ? { status: "checking" } : { status: "local" };
+
+/** Who is signed in, or why the hub cannot be shown. */
+export function useHubSession() {
+  return useSyncExternalStore(
+    subscribe,
+    () => session,
+    () => serverSession,
+  );
+}
+
+/** Whether the latest change has reached the database. Always "idle" in demo mode. */
+export function useSyncPhase() {
+  return useSyncExternalStore(
+    subscribe,
+    () => syncPhase,
+    () => "idle" as SyncPhase,
+  );
 }
 
 export function useContactMap(state: HubState | null) {

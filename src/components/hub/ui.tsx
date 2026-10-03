@@ -16,12 +16,26 @@ export function Card({ className, children, ...rest }: ComponentProps<"div">) {
   );
 }
 
-export function PageHeader({ title, lead, children }: { title: string; lead?: ReactNode; children?: ReactNode }) {
+export function PageHeader({
+  title,
+  accent,
+  lead,
+  children,
+}: {
+  title: string;
+  /** Second half of the title, set in the brand's italic serif. */
+  accent?: string;
+  lead?: ReactNode;
+  children?: ReactNode;
+}) {
   return (
     <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-[1.75rem]">{title}</h1>
-        {lead && <p className="mt-1 text-sm text-muted">{lead}</p>}
+        <h1 className="text-balance text-[1.75rem] font-semibold leading-[1.1] tracking-tight text-ink sm:text-[2.1rem]">
+          {title}
+          {accent && <em className="font-serif text-[1.08em] font-normal italic text-brand"> {accent}</em>}
+        </h1>
+        {lead && <p className="mt-1.5 text-sm text-muted">{lead}</p>}
       </div>
       {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
     </div>
@@ -41,7 +55,7 @@ export function Empty({ title, body, children }: { title: string; body?: string;
 /* ---------- Buttons ---------- */
 
 const btnVariants = {
-  primary: "bg-ink text-white hover:bg-navy",
+  primary: "bg-navy text-white hover:bg-navy-600",
   brand: "bg-brand text-white hover:bg-brand-600",
   outline: "border border-line bg-white text-ink hover:border-ink/25",
   soft: "bg-tint-sand text-ink hover:bg-line",
@@ -63,7 +77,17 @@ export function Button({
   return <button type="button" className={btn(variant, className)} {...rest} />;
 }
 
-export function CopyButton({ text, label = "Copy", className }: { text: string; label?: string; className?: string }) {
+export function CopyButton({
+  text,
+  label = "Copy",
+  className,
+  onCopied,
+}: {
+  text: string;
+  label?: string;
+  className?: string;
+  onCopied?: () => void;
+}) {
   const [copied, setCopied] = useState(false);
   return (
     <Button
@@ -73,6 +97,7 @@ export function CopyButton({ text, label = "Copy", className }: { text: string; 
         try {
           await navigator.clipboard.writeText(text);
           setCopied(true);
+          onCopied?.();
           setTimeout(() => setCopied(false), 1600);
         } catch {
           // Clipboard blocked (insecure context); nothing sensible to do.
