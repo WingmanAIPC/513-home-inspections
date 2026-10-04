@@ -2,7 +2,6 @@
 
 @theme inline {
   --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
-  --font-serif: var(--font-instrument), ui-serif, Georgia, serif;
 
   /* Brand: navy + red from the 513 logo, on a warm paper ground */
   --color-ink: #0e1a2b;
@@ -10,6 +9,8 @@
   --color-navy-600: #1d3a6b;
   --color-brand: #c8372d;
   --color-brand-600: #a82c23;
+  /* A lighter red for accent words on navy, where the main red is too dark to read well. */
+  --color-brand-300: #f0857b;
   --color-paper: #f5f4f0;
   --color-card: #ffffff;
   --color-line: #e6e3dc;
@@ -152,6 +153,27 @@ body {
   scrollbar-width: none;
   &::-webkit-scrollbar {
     display: none;
+  }
+}
+
+/* Printing an agreement: just the pages, no chrome, one document per sheet. */
+@media print {
+  body {
+    background: #fff;
+  }
+  .doc-sheet {
+    max-width: none;
+    border: 0;
+    border-radius: 0;
+    padding: 0;
+    box-shadow: none;
+    break-after: page;
+  }
+  .doc-sheet:last-of-type {
+    break-after: auto;
+  }
+  @page {
+    margin: 18mm 16mm;
   }
 }
 

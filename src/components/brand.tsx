@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 
-// The 513 brand marks. One roofline, one number, two typefaces: used
+// The 513 brand marks. One roofline, one number, one typeface: used
 // identically on the public website and inside the hub.
 
 type MarkTone = "navy" | "light" | "red";
@@ -54,11 +54,11 @@ export function Logo({
     <span className={cn("flex items-center gap-2.5", onDark ? "text-white" : "text-ink", className)}>
       <Mark tone={onDark ? "light" : "navy"} className={markClassName} />
       <span className="leading-none">
-        <span className="block whitespace-nowrap text-[17px] font-bold tracking-tight">
+        <span className="block whitespace-nowrap text-base font-bold tracking-tight">
           513{" "}
-          <em className={cn("font-serif text-[1.2em] font-normal italic", onDark ? "text-white" : "text-brand")}>
+          <span className={cn("font-semibold", onDark ? "text-brand-300" : "text-brand")}>
             {variant === "hub" ? "Hub" : "Home Inspections"}
-          </em>
+          </span>
         </span>
         <span className={cn("mt-1 block text-[9.5px] font-semibold uppercase tracking-[0.2em]", onDark ? "text-white/55" : "text-subtle")}>
           {variant === "hub" ? "Home Inspections" : "Fairfield, Ohio"}

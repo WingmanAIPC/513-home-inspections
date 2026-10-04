@@ -211,7 +211,7 @@ function BrandKit() {
       <div className="grid lg:grid-cols-[1.1fr_1fr]">
         <div className="p-6 sm:p-7">
           <h2 className="text-lg font-semibold tracking-tight">Brand kit</h2>
-          <p className="mt-1 text-sm text-muted">One roofline, one number, two typefaces. The website and the hub share all of it.</p>
+          <p className="mt-1 text-sm text-muted">One roofline, one number, one typeface. The website and the hub share all of it.</p>
 
           <div className="mt-5 grid grid-cols-2 gap-2">
             <div className="blueprint-light grid place-items-center rounded-2xl border border-line bg-paper p-6">
@@ -232,14 +232,16 @@ function BrandKit() {
 
           <div className="mt-5 grid gap-3 sm:grid-cols-2">
             <div className="rounded-2xl bg-paper p-4">
-              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-subtle">Headlines and text</p>
+              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-subtle">The typeface</p>
               <p className="mt-2 text-2xl font-semibold tracking-tight text-ink">Plus Jakarta Sans</p>
               <p className="text-sm text-muted">Clear and sturdy, like a good report.</p>
             </div>
             <div className="rounded-2xl bg-paper p-4">
               <p className="text-xs font-semibold uppercase tracking-[0.12em] text-subtle">The accent</p>
-              <p className="mt-1 font-serif text-3xl italic text-brand">Instrument Serif</p>
-              <p className="text-sm text-muted">For the few words that should feel personal.</p>
+              <p className="mt-2 text-2xl font-semibold tracking-tight text-ink">
+                Know the home <span className="text-brand">before</span>
+              </p>
+              <p className="text-sm text-muted">Signal red, on the one or two words that matter.</p>
             </div>
           </div>
         </div>
@@ -265,7 +267,7 @@ function BrandKit() {
             ))}
           </ul>
           <p className="mt-5 text-xs font-semibold uppercase tracking-[0.12em] text-subtle">The line</p>
-          <p className="mt-1 font-serif text-2xl italic text-ink">Modern inspections, old-school integrity.</p>
+          <p className="mt-1 text-xl font-semibold tracking-tight text-ink">Modern inspections, old-school integrity.</p>
         </div>
       </div>
     </Card>

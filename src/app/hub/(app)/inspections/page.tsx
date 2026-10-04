@@ -2,12 +2,15 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Check, ExternalLink, Mail, Phone, Plus, Search } from "lucide-react";
+import { ArrowRight, Check, ExternalLink, FileSignature, Mail, Phone, Plus, Search } from "lucide-react";
 import { Suspense, useMemo, useState } from "react";
+import { DocStatusChip } from "@/components/docs/status";
 import { DraftPanel } from "@/components/hub/ai-draft";
 import { useHubState } from "@/components/hub/shell";
 import { Avatar, btn, Button, Card, CopyButton, DetailRow, Drawer, Empty, Field, input, PageHeader, Segmented, StatusChip, Toggle } from "@/components/hub/ui";
 import { byDateTime, handoffText, serviceLabel, serviceLabels } from "@/lib/hub/derive";
+import { DOC_STATUS_LABEL } from "@/lib/hub/documents";
+import { PACKET_LABEL, packetFor, type Packet } from "@/lib/hub/packets";
 import { hub, useContactMap } from "@/lib/hub/store";
 import { STATUS_LABEL, statusOf, type Contact, type Inspection } from "@/lib/hub/types";
 import { cn, formatDay, formatTime, money, relativeDay, todayISO } from "@/lib/utils";
@@ -193,6 +196,7 @@ function Inspections() {
         client={active ? contacts.get(active.clientId) : undefined}
         agent={active?.agentId ? contacts.get(active.agentId) : undefined}
         listingAgent={active?.listingAgentId ? contacts.get(active.listingAgentId) : undefined}
+        packet={active ? packetFor(state, active.id) : null}
         onClose={() => open(null)}
       />
     </>
@@ -200,7 +204,7 @@ function Inspections() {
 }
 
 const STEPS: { key: "agreementSigned" | "paid" | "inspected" | "reportSent" | "reviewRequested"; label: string; hint: string }[] = [
-  { key: "agreementSigned", label: "Agreement signed", hint: "Pre-inspection agreement, sent from Spectora" },
+  { key: "agreementSigned", label: "Agreement signed", hint: "Ticks itself when the client signs in the hub" },
   { key: "paid", label: "Paid", hint: "Fee collected" },
   { key: "inspected", label: "Inspection done", hint: "On-site work complete" },
   { key: "reportSent", label: "Report delivered", hint: "Sent to client and agent" },
@@ -212,9 +216,11 @@ function JobDrawer({
   client,
   agent,
   listingAgent,
+  packet,
   onClose,
 }: {
   job: Inspection | null;
+  packet: Packet | null;
   client?: Contact;
   agent?: Contact;
   listingAgent?: Contact;
@@ -222,6 +228,8 @@ function JobDrawer({
 }) {
   if (!job) return <Drawer open={false} onClose={onClose} title="Inspection">{null}</Drawer>;
   const status = statusOf(job);
+  const docs = packet?.live ?? [];
+  const packetStatus = packet?.status ?? "draft";
   const done = STEPS.filter((step) => job[step.key]).length;
 
   return (
@@ -302,6 +310,37 @@ function JobDrawer({
             );
           })}
         </ul>
+      </Card>
+
+      <Card className="p-5">
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-sm font-semibold text-ink">Agreements</p>
+          {docs.length > 0 && <DocStatusChip status={packetStatus} label={PACKET_LABEL[packetStatus]} />}
+        </div>
+        {docs.length === 0 ? (
+          <>
+            <p className="mt-1 text-sm text-muted">Nothing created yet. The hub fills the agreement in from this inspection.</p>
+            <Link href={`/hub/documents/new?job=${job.id}`} className={btn("primary", "mt-3")}>
+              <FileSignature className="size-4" />
+              Create the agreement
+            </Link>
+          </>
+        ) : (
+          <>
+            <ul className="mt-3 space-y-1.5">
+              {docs.map((doc) => (
+                <li key={doc.id} className="flex items-center justify-between gap-3 text-sm">
+                  <span className="truncate text-ink/85">{doc.title}</span>
+                  <span className="shrink-0 text-xs font-semibold text-muted">{DOC_STATUS_LABEL[doc.status]}</span>
+                </li>
+              ))}
+            </ul>
+            <Link href={`/hub/documents/${job.id}`} className={btn("soft", "mt-3")}>
+              {packetStatus === "signed" ? "View the signed copy" : "Open to send or sign"}
+              <ArrowRight className="size-4" />
+            </Link>
+          </>
+        )}
       </Card>
 
       {(

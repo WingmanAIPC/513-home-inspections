@@ -33,7 +33,7 @@ export const tools: Tool[] = [
     name: "Spectora",
     group: "Inspection software",
     what: "Online scheduler, agreements, reports and payments.",
-    today: "The Book buttons on the website open your Spectora scheduler, and every saved inspection produces an order you can paste into Spectora.",
+    today: "The Book buttons on the website open your Spectora scheduler, and every saved inspection produces an order you can paste into Spectora. Agreements can now be created, sent and signed in the hub under Documents, so you can choose where to handle them.",
     method: "Copy and paste",
     steps: [
       "Save the inspection in the hub.",
@@ -237,6 +237,7 @@ export const flows: Flow[] = [
   { id: "inbox", from: "Anything pasted", to: "Right place", title: "Smart inbox", detail: "Paste a note, a lead email or a contact list and the hub files it for you.", status: "live" },
   { id: "plaud-intake", from: "Plaud note", to: "Inspection order", title: "Call note to order form", detail: "Client, agents, property, services and access notes are filled in for review.", status: "manual", href: "/hub/inspections/new" },
   { id: "order-spectora", from: "Inspection order", to: "Spectora", title: "Order to Spectora", detail: "Each saved inspection has a formatted order ready to paste into Spectora.", status: "manual", href: "/hub/inspections" },
+  { id: "agreement", from: "Inspection", to: "Signed agreement", title: "Agreements, filled in and signed", detail: "The agreement fills itself in from the inspection. The client signs through one link or on Andy's phone.", status: "live", href: "/hub/documents" },
   { id: "calendar", from: "Schedule", to: "Phone calendar", title: "Jobs on Andy's phone", detail: "Export upcoming inspections as a calendar file.", status: "manual" },
   { id: "lead-reply", from: "New lead", to: "Reply draft", title: "First reply in one tap", detail: "Open a lead and get a reply you can edit and send from your own phone.", status: "live", href: "/hub/leads" },
   { id: "review", from: "Report delivered", to: "Review request", title: "Ask for the review", detail: "Jobs with a delivered report and no review request are queued with a draft.", status: "live", href: "/hub/inspections?filter=review" },

@@ -75,7 +75,7 @@ export default function OverviewPage() {
       {state.inspections.length === 0 && state.leads.length === 0 && state.contacts.length === 0 && (
         <div className="blueprint relative mb-3 overflow-hidden rounded-3xl bg-navy p-6 text-white sm:p-8">
           <h2 className="text-2xl font-semibold tracking-tight">
-            Your hub is <em className="font-serif text-[1.1em] font-normal italic">ready.</em>
+            Your hub is <span className="text-brand-300">ready.</span>
           </h2>
           <p className="mt-2 max-w-xl text-white/70">
             There is nothing in it yet. Add your first lead or inspection, or load example records to look around first.

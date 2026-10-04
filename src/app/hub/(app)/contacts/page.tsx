@@ -188,7 +188,7 @@ function AgentBoard({
         <div className="relative grid gap-6 lg:grid-cols-[1.1fr_1fr] lg:items-center">
           <div>
             <h2 className="text-xl font-semibold tracking-tight">
-              Agents are your <em className="font-serif text-[1.15em] font-normal italic">referral engine.</em>
+              Agents are your <span className="text-brand-300">referral engine.</span>
             </h2>
             <ul className="mt-4 space-y-2.5 text-sm text-white/75">
               <li className="flex gap-3">

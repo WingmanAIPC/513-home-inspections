@@ -13,5 +13,7 @@ export function GET() {
     /** How the hub is protected: Google sign-in, a shared passcode, or nothing. */
     access: supabaseEnabled ? "google" : lockEnabled() ? "passcode" : "open",
     database: supabaseEnabled,
+    /** Clients can open and sign agreements through a private link. */
+    signing: supabaseEnabled && hasServiceKey(),
   });
 }

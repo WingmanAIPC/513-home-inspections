@@ -23,7 +23,7 @@ export function PageHeader({
   children,
 }: {
   title: string;
-  /** Second half of the title, set in the brand's italic serif. */
+  /** Second half of the title, set in the brand red. */
   accent?: string;
   lead?: ReactNode;
   children?: ReactNode;
@@ -33,7 +33,7 @@ export function PageHeader({
       <div>
         <h1 className="text-balance text-[1.75rem] font-semibold leading-[1.1] tracking-tight text-ink sm:text-[2.1rem]">
           {title}
-          {accent && <em className="font-serif text-[1.08em] font-normal italic text-brand"> {accent}</em>}
+          {accent && <span className="text-brand"> {accent}</span>}
         </h1>
         {lead && <p className="mt-1.5 text-sm text-muted">{lead}</p>}
       </div>

@@ -182,5 +182,13 @@ export async function decryptBackup(text: string, passphrase: string): Promise<H
   const state = JSON.parse(new TextDecoder().decode(plain)) as HubState;
   if (!Array.isArray(state.leads) || !Array.isArray(state.inspections) || !Array.isArray(state.contacts)) throw new Error("file");
   // Backups from an older version may lack newer fields; fill them so the screens do not break.
-  return { ...state, version: STATE_VERSION, activity: state.activity ?? [], lessonsDone: state.lessonsDone ?? [] };
+  return {
+    ...state,
+    version: STATE_VERSION,
+    activity: state.activity ?? [],
+    lessonsDone: state.lessonsDone ?? [],
+    templates: state.templates ?? [],
+    documents: state.documents ?? [],
+    inspectorSignature: state.inspectorSignature ?? "",
+  };
 }

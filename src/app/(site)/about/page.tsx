@@ -61,7 +61,7 @@ export default function AboutPage() {
 
         <div>
           <Reveal>
-            <p className="text-balance font-serif text-3xl italic leading-snug text-ink sm:text-4xl">
+            <p className="text-balance text-2xl font-semibold leading-snug tracking-tight text-ink sm:text-3xl">
               Every inspection gets the same care Andy would give a home his own family was about to buy.
             </p>
           </Reveal>

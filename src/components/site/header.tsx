@@ -59,7 +59,7 @@ export function Header() {
                 <Link
                   href={item.href}
                   className={cn(
-                    "flex items-center gap-1 rounded-full px-4 py-2 text-sm font-medium text-ink/75 transition hover:bg-ink/5 hover:text-ink",
+                    "flex items-center gap-1 whitespace-nowrap rounded-full px-3.5 py-2 text-sm font-medium text-ink/75 transition hover:bg-ink/5 hover:text-ink",
                     pathname.startsWith("/services") && "text-ink",
                   )}
                 >
@@ -91,7 +91,7 @@ export function Header() {
                 key={item.href}
                 href={item.href}
                 className={cn(
-                  "rounded-full px-4 py-2 text-sm font-medium text-ink/75 transition hover:bg-ink/5 hover:text-ink",
+                  "whitespace-nowrap rounded-full px-3.5 py-2 text-sm font-medium text-ink/75 transition hover:bg-ink/5 hover:text-ink",
                   pathname === item.href && "text-ink",
                 )}
               >
@@ -104,12 +104,12 @@ export function Header() {
         <div className="flex items-center gap-2">
           <a
             href={business.phoneHref}
-            className="hidden items-center gap-2 rounded-full px-3 py-2 text-sm font-semibold text-ink transition hover:bg-ink/5 md:flex"
+            className="hidden items-center gap-2 whitespace-nowrap rounded-full px-3 py-2 text-sm font-semibold text-ink transition hover:bg-ink/5 md:max-lg:flex xl:flex"
           >
             <Phone className="size-4 text-brand" />
             {business.phone}
           </a>
-          <ButtonLink href="/book" size="sm" className="max-sm:hidden">
+          <ButtonLink href="/book" size="sm" className="whitespace-nowrap max-sm:hidden">
             <CalendarCheck className="size-4" />
             Book inspection
           </ButtonLink>

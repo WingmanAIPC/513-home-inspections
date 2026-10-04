@@ -5,6 +5,7 @@ import { supabaseBrowser } from "@/lib/supabase/browser";
 import { supabaseEnabled } from "@/lib/supabase/config";
 import { newId } from "@/lib/utils";
 import { buildSeed, SAMPLE_FEES, STATE_VERSION } from "./seed";
+import type { Doc, DocSignature, Template } from "./documents";
 import type { Activity, ActivityKind, Contact, HubState, Inspection, Lead, LeadStage } from "./types";
 
 // The hub's data API. Screens only ever call `hub.*` and `useHub()`.
@@ -95,6 +96,9 @@ export const emptyState = (): HubState => ({
   fees: { ...SAMPLE_FEES },
   lessonsDone: [],
   activity: [],
+  templates: [],
+  documents: [],
+  inspectorSignature: "",
 });
 
 /** Keeps every list in the order the screens expect, however rows arrive. */
@@ -105,6 +109,7 @@ function sorted(next: HubState): HubState {
     contacts: [...next.contacts].sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
     inspections: [...next.inspections].sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
     activity: [...next.activity].sort((a, b) => b.at.localeCompare(a.at)),
+    documents: [...next.documents].sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
   };
 }
 
@@ -172,11 +177,18 @@ async function startRemote() {
         notify();
       })
       .on("postgres_changes", { event: "*", schema: "public", table: "hub_settings" }, (payload) => {
-        const row = payload.new as SettingRow;
-        if (!state || !row?.key || row.updated_by === CLIENT_ID) return;
+        if (!state) return;
         const next = { ...state };
-        applySetting(next, row);
-        state = next;
+        if (payload.eventType === "DELETE") {
+          const key = (payload.old as Partial<SettingRow>).key;
+          if (!key) return;
+          removeSetting(next, key);
+        } else {
+          const row = payload.new as SettingRow;
+          if (!row?.key || row.updated_by === CLIENT_ID) return;
+          applySetting(next, row);
+        }
+        state = sorted(next);
         notify();
       })
       .subscribe();
@@ -186,9 +198,32 @@ async function startRemote() {
   }
 }
 
+// hub_settings is a small key/value table. Besides the price list and lesson
+// progress it also holds each agreement ("doc:<id>"), each edited template
+// ("tpl:<id>") and the inspector's signature, which keeps the Documents
+// feature working without any change to the database.
+const DOC_PREFIX = "doc:";
+const TEMPLATE_PREFIX = "tpl:";
+const SIGNATURE_KEY = "signature";
+
 function applySetting(target: HubState, row: SettingRow) {
   if (row.key === "fees" && row.value && typeof row.value === "object") target.fees = { ...SAMPLE_FEES, ...(row.value as Record<string, number>) };
   if (row.key === lessonsKey() && Array.isArray(row.value)) target.lessonsDone = row.value as string[];
+  if (row.key === SIGNATURE_KEY) target.inspectorSignature = typeof row.value === "string" ? row.value : "";
+  if (row.key.startsWith(DOC_PREFIX) && row.value) {
+    const doc = row.value as Doc;
+    target.documents = [doc, ...target.documents.filter((item) => item.id !== doc.id)];
+  }
+  if (row.key.startsWith(TEMPLATE_PREFIX) && row.value) {
+    const template = row.value as Template;
+    target.templates = [...target.templates.filter((item) => item.id !== template.id), template];
+  }
+}
+
+function removeSetting(target: HubState, key: string) {
+  if (key.startsWith(DOC_PREFIX)) target.documents = target.documents.filter((item) => item.id !== key.slice(DOC_PREFIX.length));
+  if (key.startsWith(TEMPLATE_PREFIX)) target.templates = target.templates.filter((item) => item.id !== key.slice(TEMPLATE_PREFIX.length));
+  if (key === SIGNATURE_KEY) target.inspectorSignature = "";
 }
 
 /** Works out what changed between two states and saves just that. */
@@ -218,6 +253,27 @@ function pushChanges(prev: HubState, next: HubState) {
   }
   if (prev.lessonsDone !== next.lessonsDone && userId) {
     jobs.push(supabase.from("hub_settings").upsert({ key: lessonsKey(), value: next.lessonsDone, updated_by: CLIENT_ID }));
+  }
+  if (prev.inspectorSignature !== next.inspectorSignature) {
+    jobs.push(
+      next.inspectorSignature
+        ? supabase.from("hub_settings").upsert({ key: SIGNATURE_KEY, value: next.inspectorSignature, updated_by: CLIENT_ID })
+        : supabase.from("hub_settings").delete().eq("key", SIGNATURE_KEY),
+    );
+  }
+  for (const [prefix, before, after] of [
+    [DOC_PREFIX, prev.documents, next.documents],
+    [TEMPLATE_PREFIX, prev.templates, next.templates],
+  ] as const) {
+    if (before === after) continue;
+    const beforeById = new Map<string, { id: string }>(before.map((item) => [item.id, item]));
+    const afterIds = new Set(after.map((item) => item.id));
+    const changed = after.filter((item) => beforeById.get(item.id) !== item);
+    const removed = before.filter((item) => !afterIds.has(item.id)).map((item) => `${prefix}${item.id}`);
+    if (changed.length) {
+      jobs.push(supabase.from("hub_settings").upsert(changed.map((item) => ({ key: `${prefix}${item.id}`, value: item, updated_by: CLIENT_ID }))));
+    }
+    if (removed.length) jobs.push(supabase.from("hub_settings").delete().in("key", removed));
   }
   if (jobs.length === 0) return;
 
@@ -337,6 +393,46 @@ export const hub = {
     update((s) => ({ ...s, contacts: [...created, ...s.contacts] }));
     return created.length;
   },
+  /* ----- Agreements ----- */
+
+  /** Saves an edited or new template. */
+  saveTemplate(template: Template) {
+    const saved = { ...template, updatedAt: new Date().toISOString() };
+    update((s) => ({ ...s, templates: [...s.templates.filter((item) => item.id !== saved.id), saved] }));
+  },
+  /** Drops the owners' version: a starter goes back to its original wording, a custom template is deleted. */
+  removeTemplate(id: string) {
+    update((s) => ({ ...s, templates: s.templates.filter((item) => item.id !== id) }));
+  },
+  addDocuments(docs: Doc[]) {
+    update((s) => ({ ...s, documents: [...docs, ...s.documents] }));
+  },
+  updateDocument(id: string, patch: Partial<Doc>) {
+    update((s) => ({ ...s, documents: s.documents.map((doc) => (doc.id === id ? { ...doc, ...patch } : doc)) }));
+  },
+  removeDocument(id: string) {
+    update((s) => ({ ...s, documents: s.documents.filter((doc) => doc.id !== id) }));
+  },
+  /** Records a signature taken on this device, and ticks the job's "Agreement signed" once every document is signed. */
+  signDocument(id: string, signature: DocSignature) {
+    update((s) => {
+      const documents = s.documents.map((doc) => (doc.id === id ? { ...doc, status: "signed" as const, signature } : doc));
+      const signed = documents.find((doc) => doc.id === id);
+      const outstanding = documents.some((doc) => doc.inspectionId === signed?.inspectionId && doc.status !== "signed" && doc.status !== "void");
+      return {
+        ...s,
+        documents,
+        inspections:
+          signed && !outstanding
+            ? s.inspections.map((job) => (job.id === signed.inspectionId && !job.agreementSigned ? { ...job, agreementSigned: true } : job))
+            : s.inspections,
+      };
+    });
+  },
+  setInspectorSignature(image: string) {
+    update((s) => ({ ...s, inspectorSignature: image }));
+  },
+
   /** Swaps in a whole saved state (used when restoring a backup). */
   replace(next: HubState) {
     persist(sorted({ ...next, version: STATE_VERSION }));
@@ -358,7 +454,7 @@ export const hub = {
   },
   /** Removes every lead, contact, inspection and activity entry. Prices and lesson progress stay. */
   eraseAll() {
-    update((s) => ({ ...s, leads: [], contacts: [], inspections: [], activity: [] }));
+    update((s) => ({ ...s, leads: [], contacts: [], inspections: [], activity: [], documents: [] }));
   },
   async signOut() {
     if (REMOTE) await supabaseBrowser().auth.signOut();

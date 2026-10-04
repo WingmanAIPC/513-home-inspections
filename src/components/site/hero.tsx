@@ -35,7 +35,7 @@ export function Hero() {
             style={delay(80)}
             className="mt-6 animate-rise text-balance text-[2.75rem] font-semibold leading-[1.02] tracking-[-0.035em] text-ink sm:text-6xl lg:text-[4.5rem]"
           >
-            Know the home <em className="font-serif font-normal italic tracking-[-0.01em] text-brand">before</em> you
+            Know the home <span className="text-brand">before</span> you
             own it.
           </h1>
 

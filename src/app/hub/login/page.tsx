@@ -77,7 +77,7 @@ function Login() {
             <LockKeyhole className="size-5" />
           </span>
           <h1 className="mt-5 text-2xl font-semibold tracking-tight text-ink">
-            Welcome <em className="font-serif font-normal italic text-brand">back.</em>
+            Welcome <span className="text-brand">back.</span>
           </h1>
 
           {supabaseEnabled ? (
@@ -123,7 +123,7 @@ function Login() {
             </p>
           )}
         </div>
-        <p className="mt-6 text-center font-serif text-lg italic text-white/60">Modern inspections, old-school integrity.</p>
+        <p className="mt-6 text-center text-sm font-medium text-white/60">Modern inspections, old-school integrity.</p>
       </div>
     </main>
   );

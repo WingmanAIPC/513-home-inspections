@@ -168,7 +168,7 @@ export default function HomePage() {
             {STEPS.map((step, index) => (
               <Reveal key={step.title} delay={index * 0.1}>
                 <li className="relative h-full rounded-4xl bg-paper p-7 sm:p-8">
-                  <span className="absolute right-7 top-6 font-serif text-6xl italic leading-none text-ink/10">
+                  <span className="absolute right-7 top-6 text-6xl font-bold leading-none tracking-tight text-ink/10">
                     {index + 1}
                   </span>
                   <span className="grid size-12 place-items-center rounded-2xl bg-ink text-white">
@@ -257,7 +257,7 @@ export default function HomePage() {
             </div>
             <div className="flex flex-col justify-between rounded-4xl border border-line bg-white p-8 sm:p-10">
               <figure>
-                <span aria-hidden className="font-serif text-7xl leading-none text-brand">
+                <span aria-hidden className="text-7xl font-bold leading-none text-brand">
                   “
                 </span>
                 <blockquote className="-mt-4 text-balance text-2xl font-medium leading-snug tracking-tight text-ink sm:text-3xl">

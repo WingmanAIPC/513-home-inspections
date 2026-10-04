@@ -10,6 +10,7 @@ import {
   CloudAlert,
   CloudCheck,
   ExternalLink,
+  FileSignature,
   GraduationCap,
   Inbox,
   LayoutDashboard,
@@ -36,6 +37,7 @@ const NAV: NavItem[] = [
   { href: "/hub/leads", label: "Leads", icon: Inbox },
   { href: "/hub/inspections", label: "Inspections", short: "Jobs", icon: ClipboardList },
   { href: "/hub/schedule", label: "Schedule", icon: CalendarDays },
+  { href: "/hub/documents", label: "Documents", icon: FileSignature },
   { href: "/hub/contacts", label: "Contacts", icon: Users },
   { href: "/hub/connections", label: "Connections", icon: Cable },
   { href: "/hub/academy", label: "AI Academy", icon: GraduationCap },
@@ -74,9 +76,9 @@ export function HubShell({ children }: { children: ReactNode }) {
   const newLeads = state?.leads.filter((lead) => lead.stage === "new").length ?? 0;
 
   return (
-    <div className="min-h-dvh bg-paper text-ink lg:grid lg:grid-cols-[16rem_1fr]">
+    <div className="min-h-dvh bg-paper text-ink lg:grid lg:grid-cols-[16rem_1fr] print:block print:bg-white">
       {/* Sidebar (laptop): the same navy, grid and roofline as the website */}
-      <aside className="blueprint sticky top-0 hidden h-dvh flex-col overflow-hidden bg-navy px-4 py-6 text-white lg:flex">
+      <aside className="blueprint sticky top-0 hidden h-dvh flex-col overflow-hidden bg-navy px-4 py-6 text-white lg:flex print:!hidden">
         <div
           aria-hidden
           className="pointer-events-none absolute -bottom-32 -left-24 size-80 rounded-full bg-[radial-gradient(closest-side,rgb(200_55_45/0.38),transparent)]"
@@ -151,7 +153,7 @@ export function HubShell({ children }: { children: ReactNode }) {
 
       <div className="min-w-0">
         {/* Top bar */}
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-line bg-paper/90 px-4 backdrop-blur sm:px-6 lg:px-8">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-line bg-paper/90 px-4 backdrop-blur sm:px-6 lg:px-8 print:hidden">
           <Link href="/hub" className="lg:hidden">
             <Logo variant="hub" markClassName="size-9" />
           </Link>
@@ -180,7 +182,7 @@ export function HubShell({ children }: { children: ReactNode }) {
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-[82rem] px-4 pb-28 pt-7 sm:px-6 lg:px-8 lg:pb-10">
+        <main className="mx-auto w-full max-w-[82rem] px-4 pb-28 pt-7 sm:px-6 lg:px-8 lg:pb-10 print:max-w-none print:p-0">
           {session.status === "denied" || session.status === "setup" || session.status === "error" ? (
             <Blocked session={session} />
           ) : state ? (
@@ -188,9 +190,9 @@ export function HubShell({ children }: { children: ReactNode }) {
           ) : (
             <Skeleton />
           )}
-          <p className="mt-12 hidden items-center gap-2 text-xs text-subtle lg:flex">
+          <p className="mt-12 hidden items-center gap-2 text-xs text-subtle lg:flex print:!hidden">
             <Mark className="size-5" />
-            513 Home Inspections · <em className="font-serif text-sm italic">Modern inspections, old-school integrity.</em>
+            513 Home Inspections · Modern inspections, old-school integrity.
           </p>
         </main>
       </div>
@@ -198,7 +200,7 @@ export function HubShell({ children }: { children: ReactNode }) {
       {/* Bottom tabs (phone) */}
       <nav
         aria-label="Hub"
-        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden print:hidden"
       >
         {NAV.slice(0, 4).map((item) => {
           const active = isActive(pathname, item.href);

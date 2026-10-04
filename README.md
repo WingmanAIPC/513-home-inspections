@@ -28,6 +28,7 @@ Optional settings live in `.env.local` (see `.env.example`).
 | AI note reader and message drafts | Real with `OPENROUTER_API_KEY` (model set by `OPENROUTER_MODEL`, default `anthropic/claude-opus-5.5`); otherwise a pattern-matching reader and templates, labelled as such in the UI. |
 | Spectora, ISN, Scribeware, Hive, Angi, Gmail | Not integrated. The Connections screen states this per tool and shows the paste, drop or file hand-off that works today. |
 | Smart inbox, calendar file, agent list export, encrypted backup | Real. They run in the browser; the Smart inbox uses the AI when a key is set and a rule-based sorter otherwise. |
+| Agreements (Documents) | Real. Templates with fill-in fields, one agreement packet per inspection, signing on the inspector's device or through a private link, a signed copy and an Ohio contract checklist. **The starter wording is not legal advice** and ships unapproved; the owners must supply or approve their own wording before anything can be sent. Link signing needs Supabase and the service role key. |
 | Agents (buyer's and listing) | Real fields on every inspection, with a relationship view under Contacts. The agent data itself is sample data. |
 
 ## Before this replaces the live site
@@ -40,6 +41,16 @@ Optional settings live in `.env.local` (see `.env.example`).
 6. **Booking requests** are delivered into the Lead inbox as soon as Supabase is connected; nothing else to do.
 7. **Set real prices** in Hub → Settings. The seeded fees are placeholders.
 8. Confirm business facts in `src/lib/site/business.ts`, and the page titles for the WDI, warranty, mold and pool service pages (the other titles match the live site).
+
+## Agreements
+
+Hub → Documents replaces the agreement step the owners do in Spectora today.
+
+- **Templates** (`src/lib/hub/documents.ts`) hold wording with fields such as `{{client_name}}` and `{{fee}}`. Seven starters ship in code; an edited copy is saved per account. A template cannot be used until it is marked approved, and cannot be approved while it still contains an "attorney review needed" note.
+- **Documents** are created per inspection with the fields filled in and frozen. Documents for one inspection share one signing key, so the client gets a single link and signs once.
+- **Signing**: on the inspector's device (works in every mode), or through `/sign/{id}#{key}` (needs Supabase). The key sits after the `#`, so it never appears in server logs. The name, drawn signature, time, device details and a SHA-256 of the wording are stored with the document.
+- **Ohio checklist**: each main agreement is checked against the contents listed in Ohio Administrative Code 1301:17-1-16(D)(2). It is a convenience check, not legal advice.
+- **Storage**: documents, edited templates and the inspector's signature live in the `hub_settings` table under `doc:`, `tpl:` and `signature` keys, so no database change was needed.
 
 ## Brand
 
@@ -56,6 +67,11 @@ src/components/site/     Website components
 src/components/hub/      Hub shell, UI kit, charts
 src/lib/site/            Business facts, services, cities, blog loader, schema
 src/lib/hub/             Types, sample data, store, derived figures, academy lessons, connections
+src/lib/hub/documents.ts Agreement templates, fill-in fields, Ohio checklist
+src/lib/hub/packets.ts   Grouping documents per inspection, creating and refreshing them
+src/components/docs/     Document page view, signature pad, signing panel
+src/app/sign/            The client's private signing page
+src/app/api/sign/        Server side of link signing (service role, key-checked)
 src/lib/ai/              OpenRouter calls and the non-AI fallbacks
 src/lib/supabase/        Supabase clients (browser, server, service role)
 src/proxy.ts             Access guard for /hub and /api/ai: Google sign-in with Supabase, else the passcode

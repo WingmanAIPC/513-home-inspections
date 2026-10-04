@@ -50,7 +50,7 @@ export const tracks: Track[] = [
   {
     id: "hub",
     title: "Start here: the hub",
-    blurb: "Learn the screens and the daily routine. About 25 minutes in total.",
+    blurb: "Learn the screens and the daily routine. About 30 minutes in total.",
     tint: "bg-tint-blue",
     icon: "compass",
     badge: "Hub Pro",
@@ -123,6 +123,36 @@ export const tracks: Track[] = [
           why: "The reader is accurate most of the time, and a wrong address or date is expensive. A ten-second check catches it.",
         },
         link: { label: "Start an order", href: "/hub/inspections/new" },
+      },
+      {
+        id: "agreements",
+        title: "Get the agreement signed before the inspection",
+        minutes: 6,
+        tool: "513 Hub",
+        goal: "Create the agreement in two taps and have the client sign it on their phone or on yours.",
+        visual: {
+          id: "flow",
+          nodes: [
+            { icon: "form", label: "Open the inspection" },
+            { icon: "report", label: "Create the agreement" },
+            { icon: "send", label: "Send the link" },
+            { icon: "check", label: "Signed and filed" },
+          ],
+        },
+        steps: [
+          "Open the inspection and tap Create the agreement. The right documents are ticked for the services on the job.",
+          "Check the preview: name, address, date, fee and who gets the report are filled in from the inspection.",
+          "Tap Text or Email to send the client one private link, or tap Sign now on this device and hand them your phone.",
+          "When they sign, the job's Agreement signed step ticks itself and the signed copy is saved under Documents.",
+        ],
+        quiz: {
+          q: "A client is standing at the front door and has not signed yet. What is the quickest fix?",
+          options: ["Start the inspection anyway", "Tap Sign now on this device and hand them your phone", "Email them and wait"],
+          answer: 1,
+          why: "Signing in person takes a minute, and Ohio requires the written contract before any inspection work begins.",
+        },
+        tip: "Templates only need approving once. After that, creating an agreement is two taps.",
+        link: { label: "Open Documents", href: "/hub/documents" },
       },
       {
         id: "daily-rhythm",

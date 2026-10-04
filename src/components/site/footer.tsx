@@ -22,7 +22,7 @@ export function CtaBand() {
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-white/60">Ready when you are</p>
             <h2 className="mt-4 text-balance text-3xl font-semibold leading-[1.1] tracking-tight sm:text-4xl md:text-5xl">
-              Book in minutes. <em className="font-serif font-normal italic">Report the same day.</em>
+              Book in minutes. <span className="text-brand-300">Report the same day.</span>
             </h2>
             <p className="mt-5 max-w-xl text-lg leading-relaxed text-white/70">
               Pick a time online or call and talk to Andy or Cheryl directly. Your report arrives the same day as your
@@ -52,7 +52,7 @@ export function Footer() {
       <div className="container-site grid gap-12 py-16 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
         <div>
           <Logo markClassName="size-12" />
-          <p className="mt-5 font-serif text-xl italic text-ink">Modern inspections, old-school integrity.</p>
+          <p className="mt-5 text-base font-semibold tracking-tight text-ink">Modern inspections, old-school integrity.</p>
           <p className="mt-5 max-w-xs text-sm leading-relaxed text-muted">
             InterNACHI Certified Professional Inspector serving Greater Cincinnati to Dayton. Family owned and operated.
           </p>

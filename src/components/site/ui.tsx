@@ -110,7 +110,7 @@ export function SectionHeading({
   );
 }
 
-/** Serif italic accent used inside headings. */
+/** The accent words inside a heading, set in the brand red. */
 export function Accent({ children }: { children: ReactNode }) {
-  return <em className="font-serif font-normal italic tracking-normal text-brand">{children}</em>;
+  return <span className="text-brand">{children}</span>;
 }

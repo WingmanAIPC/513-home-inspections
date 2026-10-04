@@ -1,3 +1,5 @@
+import type { Doc, Template } from "./documents";
+
 export const LEAD_SOURCES = [
   "Website",
   "Phone call",
@@ -114,6 +116,12 @@ export type HubState = {
   lessonsDone: string[];
   /** Newest first. A plain record of anything that left this device. */
   activity: Activity[];
+  /** Agreement templates the owners have edited or added. Untouched starters are not stored. */
+  templates: Template[];
+  /** Agreements created for inspections, newest first. */
+  documents: Doc[];
+  /** The inspector's drawn signature (PNG data URL), applied to every new agreement. Empty until set. */
+  inspectorSignature: string;
 };
 
 export type ActivityKind = "ai" | "export" | "copy" | "import";

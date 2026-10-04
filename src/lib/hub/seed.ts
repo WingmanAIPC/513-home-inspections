@@ -5,7 +5,7 @@ import type { Contact, HubState, Inspection, Lead, LeadSource } from "./types";
 // has something realistic to show. Dates are generated relative to today so the
 // demo always looks current. Bump STATE_VERSION to force a reseed.
 
-export const STATE_VERSION = 5;
+export const STATE_VERSION = 6;
 
 /** Placeholder fees so intake can total a job. The owners set real ones in Settings. */
 export const SAMPLE_FEES: Record<string, number> = {
@@ -254,5 +254,8 @@ export function buildSeed(): HubState {
     fees: { ...SAMPLE_FEES },
     lessonsDone: [],
     activity: [],
+    templates: [],
+    documents: [],
+    inspectorSignature: "",
   };
 }
