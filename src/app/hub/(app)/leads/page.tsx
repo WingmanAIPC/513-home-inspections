@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, CalendarPlus, Mail, MapPin, Phone, Plus, Trash2 } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { ArrowRight, CalendarPlus, GripVertical, Mail, MapPin, Phone, Plus, Trash2, Undo2 } from "lucide-react";
+import { useState, type ComponentProps, type FormEvent } from "react";
 import { DraftPanel, ServicePicker } from "@/components/hub/ai-draft";
+import { DragGhost, useDragDrop } from "@/components/hub/drag";
 import { useHubState } from "@/components/hub/shell";
-import { btn, Button, Card, Chip, DetailRow, Drawer, Empty, Field, input, PageHeader, Segmented, StageChip } from "@/components/hub/ui";
+import { btn, Button, Card, Chip, DetailRow, Drawer, Empty, Field, input, PageHeader, Segmented, StageChip, Toast } from "@/components/hub/ui";
 import { serviceLabel, serviceLabels } from "@/lib/hub/derive";
 import { hub } from "@/lib/hub/store";
 import { LEAD_SOURCES, LEAD_STAGES, STAGE_LABEL, type Lead, type LeadSource, type LeadStage } from "@/lib/hub/types";
@@ -13,12 +14,34 @@ import { cn, formatDay, timeAgo } from "@/lib/utils";
 
 type Filter = "open" | LeadStage;
 const BOARD: LeadStage[] = ["new", "contacted", "quoted", "booked"];
+/** What the confirmation at the bottom says after a lead is dragged to a new stage. */
+type Moved = { id: string; name: string; from: LeadStage; to: LeadStage };
 
 export default function LeadsPage() {
   const { leads } = useHubState();
   const [filter, setFilter] = useState<Filter>("open");
   const [openId, setOpenId] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  const [moved, setMoved] = useState<Moved | null>(null);
+
+  // On the board, a lead is moved to another stage by dragging it into that column.
+  const drag = useDragDrop<Lead>((drop) => {
+    if (drop.to === drop.from) return;
+    const to = drop.to as LeadStage;
+    hub.setLeadStage(drop.id, to);
+    setMoved({ id: drop.id, name: drop.data.name, from: drop.data.stage, to });
+  });
+  const dragging = drag.active !== null;
+  /** How a column looks while a lead is in the air. */
+  const dropZone = (stage: LeadStage) =>
+    cn(
+      "outline-2 -outline-offset-2 transition-[background-color,outline-color]",
+      !dragging
+        ? "outline-transparent"
+        : drag.over === stage && drag.active?.from !== stage
+          ? "bg-tint-blue outline-navy"
+          : "outline-dashed outline-ink/15",
+    );
 
   const sorted = [...leads].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const count = (stage: LeadStage) => leads.filter((lead) => lead.stage === stage).length;
@@ -30,52 +53,83 @@ export default function LeadsPage() {
   return (
     <>
       <PageHeader title="Lead" accent="inbox" lead="Every enquiry in one place, from first contact to booked.">
-        <Button onClick={() => setAdding(true)}>
+        <Button data-tour="leads-add" onClick={() => setAdding(true)}>
           <Plus className="size-4" />
           Add lead
         </Button>
       </PageHeader>
 
-      {/* Board (laptop) */}
-      <div className="hidden gap-3 xl:grid xl:grid-cols-4">
+      {/* Board (laptop): drag a lead from one column to another to change its stage */}
+      <div data-tour="leads-board" className="hidden gap-3 xl:grid xl:grid-cols-4">
         {BOARD.map((stage) => {
           const column = sorted.filter((lead) => lead.stage === stage);
           return (
-            <section key={stage} aria-label={STAGE_LABEL[stage]} className="rounded-3xl bg-white/60 p-3">
+            <section
+              key={stage}
+              aria-label={STAGE_LABEL[stage]}
+              data-drop={stage}
+              data-tour={stage === "booked" ? "leads-booked" : undefined}
+              className={cn("min-h-64 rounded-3xl bg-white/60 p-3", dropZone(stage))}
+            >
               <header className="flex items-center justify-between px-2 py-2">
                 <StageChip stage={stage} label={STAGE_LABEL[stage]} />
                 <span className="text-sm font-semibold tabular-nums text-muted">{column.length}</span>
               </header>
               <ul className="mt-1 space-y-2">
-                {column.map((lead) => (
+                {column.map((lead, index) => (
                   <li key={lead.id}>
-                    <LeadCard lead={lead} onOpen={() => setOpenId(lead.id)} />
+                    <LeadCard
+                      lead={lead}
+                      onOpen={() => setOpenId(lead.id)}
+                      grip
+                      lifted={drag.active?.id === lead.id}
+                      landed={moved?.id === lead.id}
+                      data-tour={stage === "new" && index === 0 ? "lead-card" : undefined}
+                      {...drag.draggable(lead.id, lead, stage)}
+                    />
                   </li>
                 ))}
-                {column.length === 0 && <li className="px-2 py-8 text-center text-sm text-subtle">Nothing here</li>}
+                {column.length === 0 && (
+                  <li className="px-2 py-8 text-center text-sm text-subtle">{dragging ? "Drop here" : "Nothing here"}</li>
+                )}
               </ul>
             </section>
           );
         })}
       </div>
-      {count("lost") > 0 && (
-        <details className="mt-3 hidden rounded-3xl bg-white/60 p-3 xl:block">
-          <summary className="cursor-pointer px-2 py-1.5 text-sm font-semibold text-muted">Lost ({count("lost")})</summary>
-          <ul className="mt-2 grid grid-cols-4 gap-2">
-            {sorted
-              .filter((lead) => lead.stage === "lost")
-              .map((lead) => (
-                <li key={lead.id}>
-                  <LeadCard lead={lead} onOpen={() => setOpenId(lead.id)} />
-                </li>
-              ))}
-          </ul>
-        </details>
+      {(count("lost") > 0 || dragging) && (
+        <section data-drop="lost" aria-label="Lost" className={cn("mt-3 hidden rounded-3xl bg-white/60 p-3 xl:block", dropZone("lost"))}>
+          {dragging && drag.active?.from !== "lost" && (
+            <p className="px-2 py-3 text-center text-sm font-semibold text-muted">Drop here to mark as lost</p>
+          )}
+          {count("lost") > 0 && (
+            <details>
+              <summary className="cursor-pointer px-2 py-1.5 text-sm font-semibold text-muted">Lost ({count("lost")})</summary>
+              <ul className="mt-2 grid grid-cols-4 gap-2">
+                {sorted
+                  .filter((lead) => lead.stage === "lost")
+                  .map((lead) => (
+                    <li key={lead.id}>
+                      <LeadCard
+                        lead={lead}
+                        onOpen={() => setOpenId(lead.id)}
+                        grip
+                        lifted={drag.active?.id === lead.id}
+                        {...drag.draggable(lead.id, lead, "lost")}
+                      />
+                    </li>
+                  ))}
+              </ul>
+            </details>
+          )}
+        </section>
       )}
+      <DragGhost active={drag.active} ghost={drag.ghost}>{(lead) => <LeadCard lead={lead} onOpen={() => {}} grip />}</DragGhost>
 
       {/* List (phone and tablet) */}
-      <div className="xl:hidden">
+      <div data-tour="leads-list" className="xl:hidden">
         <Segmented
+          data-tour="leads-filter"
           value={filter}
           onChange={setFilter}
           options={[
@@ -84,9 +138,9 @@ export default function LeadsPage() {
           ]}
         />
         <ul className="mt-3 space-y-2">
-          {visible.map((lead) => (
+          {visible.map((lead, index) => (
             <li key={lead.id}>
-              <LeadCard lead={lead} onOpen={() => setOpenId(lead.id)} showStage />
+              <LeadCard lead={lead} onOpen={() => setOpenId(lead.id)} showStage data-tour={index === 0 ? "lead-card" : undefined} />
             </li>
           ))}
         </ul>
@@ -95,19 +149,73 @@ export default function LeadsPage() {
 
       <LeadDrawer lead={active} onClose={() => setOpenId(null)} />
       <AddLeadDrawer open={adding} onClose={() => setAdding(false)} />
+
+      {moved && (
+        <Toast key={`${moved.id}-${moved.to}`} onDone={() => setMoved(null)}>
+          <span>
+            {moved.name} moved to <strong className="font-semibold">{STAGE_LABEL[moved.to]}</strong>
+          </span>
+          {moved.to === "booked" && (
+            <Link href={`/hub/inspections/new?lead=${moved.id}`} className="flex items-center gap-1.5 font-semibold text-white underline decoration-white/40 underline-offset-4">
+              <CalendarPlus className="size-4" />
+              Enter the inspection
+            </Link>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              hub.setLeadStage(moved.id, moved.from);
+              setMoved(null);
+            }}
+            className="flex items-center gap-1.5 font-semibold text-brand-300 hover:text-white"
+          >
+            <Undo2 className="size-4" />
+            Undo
+          </button>
+        </Toast>
+      )}
     </>
   );
 }
 
-function LeadCard({ lead, onOpen, showStage }: { lead: Lead; onOpen: () => void; showStage?: boolean }) {
+function LeadCard({
+  lead,
+  onOpen,
+  showStage,
+  grip,
+  lifted,
+  landed,
+  className,
+  ...rest
+}: {
+  lead: Lead;
+  onOpen: () => void;
+  showStage?: boolean;
+  /** On the board: the card can be picked up and dragged. */
+  grip?: boolean;
+  /** Its copy is in the air; leave a faint outline where it came from. */
+  lifted?: boolean;
+  /** It has just been dropped here. */
+  landed?: boolean;
+} & Omit<ComponentProps<"button">, "children" | "onClick">) {
   return (
     <button
       type="button"
       onClick={onOpen}
-      className="block w-full rounded-2xl border border-line bg-white p-4 text-left transition hover:border-ink/20 hover:shadow-soft"
+      className={cn(
+        "block w-full rounded-2xl border border-line bg-white p-4 text-left transition hover:border-ink/20 hover:shadow-soft",
+        grip && "cursor-grab touch-manipulation select-none [-webkit-touch-callout:none] active:cursor-grabbing",
+        lifted && "border-dashed opacity-40",
+        landed && "animate-pop",
+        className,
+      )}
+      {...rest}
     >
       <div className="flex items-start justify-between gap-3">
-        <p className="font-semibold text-ink">{lead.name}</p>
+        <p className="flex min-w-0 items-start gap-1 font-semibold text-ink">
+          {grip && <GripVertical aria-hidden className="-ml-1.5 mt-1 size-4 shrink-0 text-subtle/60" />}
+          {lead.name}
+        </p>
         <span className="shrink-0 text-xs text-subtle">{timeAgo(lead.createdAt)}</span>
       </div>
       <p className="mt-0.5 text-sm text-muted">{serviceLabels(lead.services) || "Not specified"}</p>

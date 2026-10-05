@@ -62,7 +62,8 @@ function loadLocal(): HubState {
     const raw = window.localStorage.getItem(KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as HubState;
-      if (parsed.version === STATE_VERSION) return parsed;
+      // Fields added since this browser last saved get their empty defaults.
+      if (parsed.version === STATE_VERSION) return { ...emptyState(), ...parsed };
     }
   } catch {
     // Unreadable or blocked storage: fall through to a fresh seed.
@@ -87,6 +88,7 @@ type SettingRow = { key: string; value: unknown; updated_by?: string | null };
 const LISTS = { lead: "leads", contact: "contacts", inspection: "inspections", activity: "activity" } as const satisfies Record<Kind, keyof HubState>;
 const KINDS = Object.keys(LISTS) as Kind[];
 const lessonsKey = () => `lessons:${userId}`;
+const toursKey = () => `tours:${userId}`;
 
 export const emptyState = (): HubState => ({
   version: STATE_VERSION,
@@ -95,6 +97,7 @@ export const emptyState = (): HubState => ({
   inspections: [],
   fees: { ...SAMPLE_FEES },
   lessonsDone: [],
+  toursSeen: [],
   activity: [],
   templates: [],
   documents: [],
@@ -198,8 +201,8 @@ async function startRemote() {
   }
 }
 
-// hub_settings is a small key/value table. Besides the price list and lesson
-// progress it also holds each agreement ("doc:<id>"), each edited template
+// hub_settings is a small key/value table. Besides the price list, lesson
+// progress and which guided tours each person has seen, it also holds each agreement ("doc:<id>"), each edited template
 // ("tpl:<id>") and the inspector's signature, which keeps the Documents
 // feature working without any change to the database.
 const DOC_PREFIX = "doc:";
@@ -209,6 +212,7 @@ const SIGNATURE_KEY = "signature";
 function applySetting(target: HubState, row: SettingRow) {
   if (row.key === "fees" && row.value && typeof row.value === "object") target.fees = { ...SAMPLE_FEES, ...(row.value as Record<string, number>) };
   if (row.key === lessonsKey() && Array.isArray(row.value)) target.lessonsDone = row.value as string[];
+  if (row.key === toursKey() && Array.isArray(row.value)) target.toursSeen = row.value as string[];
   if (row.key === SIGNATURE_KEY) target.inspectorSignature = typeof row.value === "string" ? row.value : "";
   if (row.key.startsWith(DOC_PREFIX) && row.value) {
     const doc = row.value as Doc;
@@ -253,6 +257,9 @@ function pushChanges(prev: HubState, next: HubState) {
   }
   if (prev.lessonsDone !== next.lessonsDone && userId) {
     jobs.push(supabase.from("hub_settings").upsert({ key: lessonsKey(), value: next.lessonsDone, updated_by: CLIENT_ID }));
+  }
+  if (prev.toursSeen !== next.toursSeen && userId) {
+    jobs.push(supabase.from("hub_settings").upsert({ key: toursKey(), value: next.toursSeen, updated_by: CLIENT_ID }));
   }
   if (prev.inspectorSignature !== next.inspectorSignature) {
     jobs.push(
@@ -381,6 +388,17 @@ export const hub = {
         ? s.lessonsDone.filter((id) => id !== lessonId)
         : [...s.lessonsDone, lessonId],
     }));
+  },
+  /** Remembers that these guided tours have been shown, so they do not start on their own again. */
+  markToursSeen(tourIds: string[]) {
+    update((s) => {
+      const added = tourIds.filter((id) => !s.toursSeen.includes(id));
+      return added.length ? { ...s, toursSeen: [...s.toursSeen, ...added] } : s;
+    });
+  },
+  /** Every tab shows its tour again the next time it is opened. */
+  resetTours() {
+    update((s) => ({ ...s, toursSeen: [] }));
   },
   /** Records something that left the hub (sent to AI, copied, exported). Keeps the latest 40. */
   logActivity(kind: ActivityKind, detail: string) {

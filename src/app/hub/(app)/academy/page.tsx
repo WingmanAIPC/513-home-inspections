@@ -37,7 +37,7 @@ export default function AcademyPage() {
       <PageHeader title="AI" accent="Academy" lead="Short lessons on the hub and the AI tools you already own. Learn one, use it the same day." />
 
       {/* Progress and what to do next */}
-      <div className="blueprint relative overflow-hidden rounded-3xl bg-navy p-6 text-white sm:p-8">
+      <div data-tour="academy-progress" className="blueprint relative overflow-hidden rounded-3xl bg-navy p-6 text-white sm:p-8">
         <div
           aria-hidden
           className="pointer-events-none absolute -right-24 -top-32 size-96 rounded-full bg-[radial-gradient(closest-side,rgb(200_55_45/0.45),transparent)]"
@@ -100,6 +100,7 @@ export default function AcademyPage() {
 
       <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <Segmented
+          data-tour="academy-views"
           value={view}
           onChange={setView}
           options={[
@@ -127,7 +128,7 @@ export default function AcademyPage() {
             const Icon = trackIcons[track.icon];
             const trackDone = track.lessons.filter((lesson) => isDone(lesson.id)).length;
             return (
-              <Card key={track.id} className="overflow-hidden">
+              <Card key={track.id} data-tour={index === 0 ? "academy-path" : undefined} className="overflow-hidden">
                 <div className={cn("flex items-center gap-4 p-5 sm:p-6", track.tint)}>
                   <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-white text-navy shadow-soft">
                     <Icon className="size-6" />

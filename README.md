@@ -29,6 +29,8 @@ Optional settings live in `.env.local` (see `.env.example`).
 | Spectora, ISN, Scribeware, Hive, Angi, Gmail | Not integrated. The Connections screen states this per tool and shows the paste, drop or file hand-off that works today. |
 | Smart inbox, calendar file, agent list export, encrypted backup | Real. They run in the browser; the Smart inbox uses the AI when a key is set and a rule-based sorter otherwise. |
 | Agreements (Documents) | Real. Templates with fill-in fields, one agreement packet per inspection, signing on the inspector's device or through a private link, a signed copy and an Ohio contract checklist. **The starter wording is not legal advice** and ships unapproved; the owners must supply or approve their own wording before anything can be sent. Link signing needs Supabase and the service role key. |
+| Guided tours | Real. Each hub tab walks a new person through its main tools the first time they open it, and the question mark in the top bar replays it. What each person has seen is stored with their account (`tours:<user id>` in `hub_settings`), or in the browser in demo mode. |
+| Drag and drop | Real. Leads move between stages by dragging on the board (laptop widths), and a job dragged to another day on the Schedule opens a menu to confirm the day, time, length and access notes before anything is saved. On phones the same menu opens by tapping a job. |
 | Agents (buyer's and listing) | Real fields on every inspection, with a relationship view under Contacts. The agent data itself is sample data. |
 
 ## Before this replaces the live site
@@ -67,6 +69,8 @@ src/components/site/     Website components
 src/components/hub/      Hub shell, UI kit, charts
 src/lib/site/            Business facts, services, cities, blog loader, schema
 src/lib/hub/             Types, sample data, store, derived figures, academy lessons, connections
+src/lib/hub/tours.ts     The guided tour for each tab; steps point at `data-tour` attributes
+src/components/hub/tour.tsx  Tour spotlight and card; drag.tsx holds the drag-and-drop hook
 src/lib/hub/documents.ts Agreement templates, fill-in fields, Ohio checklist
 src/lib/hub/packets.ts   Grouping documents per inspection, creating and refreshing them
 src/components/docs/     Document page view, signature pad, signing panel

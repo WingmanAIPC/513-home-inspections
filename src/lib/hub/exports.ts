@@ -187,6 +187,7 @@ export async function decryptBackup(text: string, passphrase: string): Promise<H
     version: STATE_VERSION,
     activity: state.activity ?? [],
     lessonsDone: state.lessonsDone ?? [],
+    toursSeen: state.toursSeen ?? [],
     templates: state.templates ?? [],
     documents: state.documents ?? [],
     inspectorSignature: state.inspectorSignature ?? "",

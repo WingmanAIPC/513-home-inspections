@@ -114,6 +114,8 @@ export type HubState = {
   /** Service slug → fee in dollars. Sample values until the owners set their own. */
   fees: Record<string, number>;
   lessonsDone: string[];
+  /** Guided tours this person has finished or skipped, by tour id (see src/lib/hub/tours.ts). */
+  toursSeen: string[];
   /** Newest first. A plain record of anything that left this device. */
   activity: Activity[];
   /** Agreement templates the owners have edited or added. Untouched starters are not stored. */

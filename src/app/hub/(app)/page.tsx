@@ -66,7 +66,7 @@ export default function OverviewPage() {
           <Inbox className="size-4" />
           Lead inbox
         </Link>
-        <Link href="/hub/inspections/new" className={btn("primary", "sm:hidden")}>
+        <Link href="/hub/inspections/new" data-tour="new-inspection" className={btn("primary", "sm:hidden")}>
           <Plus className="size-4" />
           New inspection
         </Link>
@@ -96,7 +96,7 @@ export default function OverviewPage() {
       )}
 
       {/* Headline numbers */}
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div data-tour="overview-stats" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <StatTile
           tint="bg-tint-pink"
           icon={Inbox}
@@ -141,7 +141,7 @@ export default function OverviewPage() {
 
       <div className="mt-3 grid gap-3 xl:grid-cols-[1.35fr_1fr]">
         {/* Today */}
-        <div className="blueprint relative overflow-hidden rounded-3xl bg-navy p-6 text-white sm:p-7">
+        <div data-tour="overview-today" className="blueprint relative overflow-hidden rounded-3xl bg-navy p-6 text-white sm:p-7">
           <div
             aria-hidden
             className="absolute -right-24 -top-28 size-80 rounded-full bg-[radial-gradient(closest-side,rgb(200_55_45/0.4),transparent)]"
@@ -197,7 +197,7 @@ export default function OverviewPage() {
         </div>
 
         {/* Needs attention */}
-        <Card className="p-6 sm:p-7">
+        <Card data-tour="overview-attention" className="p-6 sm:p-7">
           <div className="flex items-center justify-between">
             <h2 className="text-lg font-semibold tracking-tight">Needs attention</h2>
             <Chip className="bg-tint-sand text-ink">{attention.length}</Chip>
