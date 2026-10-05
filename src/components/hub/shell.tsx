@@ -28,6 +28,7 @@ import { useServerStatus } from "@/lib/hub/status";
 import { hub, useHub, useHubSession, useSyncPhase, type HubSession, type HubUser, type SyncPhase } from "@/lib/hub/store";
 import type { HubState } from "@/lib/hub/types";
 import { cn } from "@/lib/utils";
+import { TourButton, TourProvider, useTour } from "./tour";
 import { btn, Drawer } from "./ui";
 
 type NavItem = { href: string; label: string; short?: string; icon: LucideIcon };
@@ -59,6 +60,15 @@ const isActive = (pathname: string, href: string) =>
 
 export function HubShell({ children }: { children: ReactNode }) {
   const state = useHub();
+  return (
+    <TourProvider seen={state?.toursSeen}>
+      <Frame state={state}>{children}</Frame>
+    </TourProvider>
+  );
+}
+
+function Frame({ state, children }: { state: HubState | null; children: ReactNode }) {
+  const touring = useTour().active;
   const session = useHubSession();
   const sync = useSyncPhase();
   const server = useServerStatus();
@@ -76,7 +86,8 @@ export function HubShell({ children }: { children: ReactNode }) {
   const newLeads = state?.leads.filter((lead) => lead.stage === "new").length ?? 0;
 
   return (
-    <div className="min-h-dvh bg-paper text-ink lg:grid lg:grid-cols-[16rem_1fr] print:block print:bg-white">
+    // While a guided tour is showing, the page behind it can be looked at but not used.
+    <div inert={touring} className="min-h-dvh bg-paper text-ink lg:grid lg:grid-cols-[16rem_1fr] print:block print:bg-white">
       {/* Sidebar (laptop): the same navy, grid and roofline as the website */}
       <aside className="blueprint sticky top-0 hidden h-dvh flex-col overflow-hidden bg-navy px-4 py-6 text-white lg:flex print:!hidden">
         <div
@@ -87,7 +98,7 @@ export function HubShell({ children }: { children: ReactNode }) {
           <Logo variant="hub" onDark />
         </Link>
 
-        <nav aria-label="Hub" className="relative mt-9 grid gap-1">
+        <nav aria-label="Hub" data-tour="nav" className="relative mt-9 grid gap-1">
           {NAV.map((item) => {
             const active = isActive(pathname, item.href);
             return (
@@ -165,7 +176,8 @@ export function HubShell({ children }: { children: ReactNode }) {
               <span className="rounded-full bg-tint-peach px-3 py-1.5 text-xs font-semibold text-[#8a4b12] lg:hidden">Sample data</span>
             )}
             {user && <SyncBadge phase={sync} />}
-            <Link href="/hub/inspections/new" className={btn("brand", "max-sm:hidden")}>
+            {state && <TourButton />}
+            <Link href="/hub/inspections/new" data-tour="new-inspection" className={btn("brand", "max-sm:hidden")}>
               <Plus className="size-4" />
               New inspection
             </Link>
@@ -200,6 +212,7 @@ export function HubShell({ children }: { children: ReactNode }) {
       {/* Bottom tabs (phone) */}
       <nav
         aria-label="Hub"
+        data-tour="nav"
         className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden print:hidden"
       >
         {NAV.slice(0, 4).map((item) => {

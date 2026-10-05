@@ -47,14 +47,14 @@ function Documents() {
   return (
     <>
       <PageHeader title="Agreements," accent="signed" lead="Create the agreement for an inspection, send one link, and get it signed before Andy arrives.">
-        <Link href="/hub/documents/new" className={btn("brand")}>
+        <Link href="/hub/documents/new" data-tour="docs-new" className={btn("brand")}>
           <FilePlus2 className="size-4" />
           New agreement
         </Link>
       </PageHeader>
 
       {!setupDone && (
-        <div className="blueprint relative mb-3 overflow-hidden rounded-3xl bg-navy p-6 text-white sm:p-7">
+        <div data-tour="docs-setup" className="blueprint relative mb-3 overflow-hidden rounded-3xl bg-navy p-6 text-white sm:p-7">
           <h2 className="text-xl font-semibold tracking-tight">
             Two steps to get <span className="text-brand-300">ready.</span>
           </h2>
@@ -75,7 +75,7 @@ function Documents() {
         </div>
       )}
 
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div data-tour="docs-stats" className="grid gap-3 sm:grid-cols-3">
         {[
           { tint: "bg-tint-peach", value: waiting.length, label: "waiting for a signature", note: waiting.some((p) => p.status === "viewed") ? "Some have been opened" : "Sent to the client" },
           { tint: "bg-tint-mint", value: signedThisMonth, label: "signed this month", note: "Client and inspector" },
@@ -91,6 +91,7 @@ function Documents() {
 
       <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <Segmented
+          data-tour="docs-tabs"
           value={tab}
           onChange={(next) => router.replace(next === "templates" ? "/hub/documents?tab=templates" : "/hub/documents", { scroll: false })}
           options={[
@@ -113,7 +114,7 @@ function Documents() {
 
       {tab === "agreements" ? (
         shown.length === 0 ? (
-          <div className="mt-3">
+          <div data-tour="docs-list" className="mt-3">
             <Empty
               title={packets.length === 0 ? "No agreements yet" : "Nothing in this view"}
               body={packets.length === 0 ? "Pick an inspection and the hub fills in the agreement for you." : undefined}
@@ -128,8 +129,8 @@ function Documents() {
           </div>
         ) : (
           <ul className="mt-3 space-y-2">
-            {shown.map((packet) => (
-              <li key={packet.job.id}>
+            {shown.map((packet, index) => (
+              <li key={packet.job.id} data-tour={index === 0 ? "docs-list" : undefined}>
                 <PacketRow packet={packet} />
               </li>
             ))}

@@ -59,7 +59,7 @@ export default function ConnectionsPage() {
       <PageHeader title="Your tools," accent="connected" lead="How information moves between your tools, what is truly wired up, and what never leaves the hub." />
 
       <div className="grid gap-3 xl:grid-cols-[1.5fr_1fr]">
-        <Card className="blueprint-light p-5 sm:p-7">
+        <Card data-tour="conn-map" className="blueprint-light p-5 sm:p-7">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-lg font-semibold tracking-tight">The map</h2>
             <div className="flex gap-1.5">
@@ -90,7 +90,7 @@ export default function ConnectionsPage() {
         </Card>
 
         {/* Security */}
-        <Card className="p-5 sm:p-7">
+        <Card data-tour="conn-security" className="p-5 sm:p-7">
           <h2 className="flex items-center gap-2 text-lg font-semibold tracking-tight">
             <ShieldCheck className="size-5 text-[#11794d]" />
             Security
@@ -159,12 +159,14 @@ export default function ConnectionsPage() {
         </Card>
       </div>
 
-      <div className="mt-3">
+      <div data-tour="conn-inbox" className="mt-3">
         <SmartInbox />
       </div>
 
       <SectionTitle title="Hand-offs you can use today" lead="No sign-ins needed. Each one is a file or a copy that you control." />
-      <Handoffs state={state} contacts={contacts} />
+      <div data-tour="conn-handoffs">
+        <Handoffs state={state} contacts={contacts} />
+      </div>
 
       <SectionTitle title="What the hub does for you" lead="Each row is one hand-off." />
       <Card className="p-3 sm:p-4">
@@ -200,8 +202,8 @@ export default function ConnectionsPage() {
         </ul>
       </Card>
 
-      {groups.map((group) => (
-        <section key={group}>
+      {groups.map((group, index) => (
+        <section key={group} data-tour={index === 0 ? "conn-tools" : undefined}>
           <SectionTitle title={group} />
           <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
             {resolved

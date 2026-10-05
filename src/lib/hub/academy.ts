@@ -64,9 +64,9 @@ export const tracks: Track[] = [
         visual: { id: "hub-tour" },
         steps: [
           "Overview is the morning page: today's inspections, anything waiting on you, and how the month is going.",
-          "Leads holds every enquiry until it is booked or lost. New ones show a red count in the menu.",
+          "Leads holds every enquiry until it is booked or lost. New ones show a red count in the menu. On a laptop, drag a lead from one column to the next.",
           "Inspections is the job list. Each job has a five-step checklist from signed agreement to review request.",
-          "Schedule shows the week at a glance. On a phone, tap a day to see its jobs.",
+          "Schedule shows the week at a glance. Tap a job to change its day or time; on a laptop you can also drag it to another day.",
           "Contacts keeps clients, agents and trade partners, each with their history.",
           "Connections shows how your other tools fit in and what is truly connected.",
         ],
@@ -76,7 +76,7 @@ export const tracks: Track[] = [
           answer: 1,
           why: "Anyone who has asked but not booked is a lead. They move to Inspections when you book them.",
         },
-        tip: "Open the hub on your phone and add it to your home screen. It is built to work with one thumb.",
+        tip: "Every tab walks you through itself the first time you open it. Tap the question mark at the top of a tab to see its tour again.",
         link: { label: "Open Overview", href: "/hub" },
       },
       {
@@ -89,7 +89,7 @@ export const tracks: Track[] = [
         steps: [
           "Open Leads and tap a new lead to read what they asked for.",
           "Tap Write it for me to get a reply. Edit it so it sounds like you, then open it in Messages or Mail.",
-          "Mark the lead Contacted. If you give a price, mark it Quoted and note the amount.",
+          "Mark the lead Contacted, or drag it to that column on a laptop. If you give a price, move it to Quoted and note the amount.",
           "When they say yes, tap Book inspection. The order form opens with their details already filled in.",
           "Save the order. The lead moves to Booked on its own.",
         ],

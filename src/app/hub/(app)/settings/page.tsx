@@ -1,11 +1,13 @@
 "use client";
 
-import { RotateCcw } from "lucide-react";
+import { Play, RotateCcw } from "lucide-react";
 import { useState } from "react";
 import { Logo, Mark } from "@/components/brand";
 import { useHubState } from "@/components/hub/shell";
+import { useTour } from "@/components/hub/tour";
 import { Button, Card, PageHeader } from "@/components/hub/ui";
 import { hub, useHubSession } from "@/lib/hub/store";
+import { tours } from "@/lib/hub/tours";
 import { business } from "@/lib/site/business";
 import { services } from "@/lib/site/services";
 
@@ -19,7 +21,7 @@ export default function SettingsPage() {
       <BrandKit />
 
       <div className="mt-3 grid items-start gap-3 lg:grid-cols-2">
-        <Card className="p-6 sm:p-7">
+        <Card data-tour="settings-prices" className="p-6 sm:p-7">
           <h2 className="text-lg font-semibold tracking-tight">Price list</h2>
           <p className="mt-1 text-sm text-muted">
             These are placeholder amounts so orders can total up. Replace them with your real fees; changes save as you
@@ -67,9 +69,51 @@ export default function SettingsPage() {
           </Card>
 
           {hub.remote ? <DatabaseCard /> : <DemoDataCard />}
+          <ToursCard />
         </div>
       </div>
     </>
+  );
+}
+
+/** Replays the guided tours that each tab shows the first time it is opened. */
+function ToursCard() {
+  const { toursSeen } = useHubState();
+  const { startAll } = useTour();
+  const [reset, setReset] = useState(false);
+  const seen = tours.filter((tour) => toursSeen.includes(tour.id)).length;
+
+  return (
+    <Card data-tour="settings-tours" className="p-6 sm:p-7">
+      <h2 className="text-lg font-semibold tracking-tight">Guided tours</h2>
+      <p className="mt-1 text-sm leading-relaxed text-muted">
+        Each tab shows a short tour the first time you open it. You have seen {seen} of {tours.length}. The question mark
+        at the top of a tab replays that one.
+      </p>
+      <div className="mt-4 flex flex-wrap gap-2">
+        <Button onClick={startAll}>
+          <Play className="size-4" />
+          Take the full tour
+        </Button>
+        <Button
+          variant="outline"
+          onClick={() => {
+            hub.resetTours();
+            // This tab is already open, so its own tour would otherwise start straight away.
+            hub.markToursSeen(["settings"]);
+            setReset(true);
+          }}
+        >
+          <RotateCcw className="size-4" />
+          Show them all again
+        </Button>
+      </div>
+      {reset && (
+        <p role="status" className="mt-3 text-sm font-medium text-[#11794d]">
+          Done. Each tab will show its tour the next time you open it.
+        </p>
+      )}
+    </Card>
   );
 }
 
@@ -78,7 +122,7 @@ function DemoDataCard() {
   const state = useHubState();
   const [confirming, setConfirming] = useState(false);
   return (
-    <Card className="p-6 sm:p-7">
+    <Card data-tour="settings-data" className="p-6 sm:p-7">
       <h2 className="text-lg font-semibold tracking-tight">Sample data</h2>
       <p className="mt-1 text-sm leading-relaxed text-muted">
         The hub currently holds {state.inspections.length} example inspections, {state.contacts.length} contacts and{" "}
@@ -119,7 +163,7 @@ function DatabaseCard() {
   const total = state.inspections.length + state.contacts.length + state.leads.length;
 
   return (
-    <Card className="p-6 sm:p-7">
+    <Card data-tour="settings-data" className="p-6 sm:p-7">
       <h2 className="text-lg font-semibold tracking-tight">Your data</h2>
       <p className="mt-1 text-sm leading-relaxed text-muted">
         {state.inspections.length} inspections, {state.contacts.length} contacts and {state.leads.length} leads are stored
@@ -207,7 +251,7 @@ function BrandKit() {
   };
 
   return (
-    <Card className="overflow-hidden">
+    <Card data-tour="settings-brand" className="overflow-hidden">
       <div className="grid lg:grid-cols-[1.1fr_1fr]">
         <div className="p-6 sm:p-7">
           <h2 className="text-lg font-semibold tracking-tight">Brand kit</h2>

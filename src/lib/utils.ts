@@ -35,6 +35,18 @@ export const formatTime = (hhmm: string) => {
   return `${((h + 11) % 12) + 1}${m ? `:${pad(m)}` : ""} ${suffix}`;
 };
 
+/** Minutes since midnight for an "HH:MM" time. */
+export const toMinutes = (hhmm: string) => {
+  const [h, m] = hhmm.split(":").map(Number);
+  return h * 60 + m;
+};
+
+/** Shifts an "HH:MM" time, staying within the same day. */
+export const addMinutes = (hhmm: string, minutes: number) => {
+  const total = Math.min(Math.max(toMinutes(hhmm) + minutes, 0), 23 * 60 + 59);
+  return `${pad(Math.floor(total / 60))}:${pad(total % 60)}`;
+};
+
 export const relativeDay = (iso: string) => {
   const diff = Math.round((fromISODate(iso).getTime() - fromISODate(todayISO()).getTime()) / 86_400_000);
   if (diff === 0) return "Today";

@@ -253,6 +253,7 @@ export function buildSeed(): HubState {
     inspections,
     fees: { ...SAMPLE_FEES },
     lessonsDone: [],
+    toursSeen: [],
     activity: [],
     templates: [],
     documents: [],

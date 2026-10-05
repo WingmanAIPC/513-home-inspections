@@ -42,6 +42,77 @@
   --animate-fill: fill 1.2s ease-out both;
   --animate-dash: dash 1.6s linear infinite;
   --animate-pop: pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  --animate-fade: fade 0.25s ease-out both;
+  /* Guided tours: the ring around the spotlight, each step's entrance, and the looping demos. */
+  --animate-halo: halo 1.8s ease-out infinite;
+  --animate-tour-in: tour-in 0.35s cubic-bezier(0.21, 0.47, 0.32, 0.98) both;
+  --animate-demo-carry: demo-carry 3.6s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+  --animate-demo-late: demo-late 3.6s ease-out infinite;
+  --animate-demo-draw: demo-draw 3.6s ease-in-out infinite;
+
+  @keyframes fade {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes halo {
+    from {
+      box-shadow: 0 0 0 0 rgb(240 133 123 / 0.6);
+    }
+    to {
+      box-shadow: 0 0 0 14px rgb(240 133 123 / 0);
+    }
+  }
+  @keyframes tour-in {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+  /* A card is picked up, carried by --carry-x / --carry-y, and set down. */
+  @keyframes demo-carry {
+    0%,
+    12% {
+      transform: translate(0, 0) rotate(0deg);
+    }
+    22% {
+      transform: translate(0, -4px) rotate(-2deg);
+    }
+    58% {
+      transform: translate(var(--carry-x, 0px), calc(var(--carry-y, 0px) - 4px)) rotate(-2deg);
+    }
+    68%,
+    100% {
+      transform: translate(var(--carry-x, 0px), var(--carry-y, 0px)) rotate(0deg);
+    }
+  }
+  /* Something that appears once the main movement has finished. */
+  @keyframes demo-late {
+    0%,
+    68% {
+      opacity: 0;
+      transform: scale(0.8);
+    }
+    76%,
+    96% {
+      opacity: 1;
+      transform: scale(1);
+    }
+    100% {
+      opacity: 0;
+      transform: scale(1);
+    }
+  }
+  @keyframes demo-draw {
+    0%,
+    10% {
+      stroke-dashoffset: var(--draw-length, 200);
+    }
+    60%,
+    100% {
+      stroke-dashoffset: 0;
+    }
+  }
 
   @keyframes dash {
     to {

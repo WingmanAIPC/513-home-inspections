@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import { Check, Copy, X } from "lucide-react";
-import { useEffect, useState, type ComponentProps, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import type { InspectionStatus, LeadStage } from "@/lib/hub/types";
 import { cn, initials } from "@/lib/utils";
 
@@ -64,7 +64,11 @@ const btnVariants = {
 
 export const btn = (variant: keyof typeof btnVariants = "primary", className?: string) =>
   cn(
-    "inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-full px-4 text-sm font-semibold transition active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50",
+    "inline-flex shrink-0 items-center justify-center gap-2 rounded-full text-sm font-semibold transition active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50",
+    // The default height and padding step aside when the caller sets its own: with two
+    // competing classes the stylesheet decides which wins, not the order they are written in.
+    !/(^|\s)(h|size)-/.test(className ?? "") && "h-10",
+    !/(^|\s)px-/.test(className ?? "") && "px-4",
     btnVariants[variant],
     className,
   );
@@ -153,14 +157,17 @@ export function Segmented<T extends string>({
   onChange,
   options,
   className,
+  "data-tour": tour,
 }: {
   value: T;
   onChange: (value: T) => void;
   options: { value: T; label: string; count?: number }[];
   className?: string;
+  /** Lets a guided tour point at this control. */
+  "data-tour"?: string;
 }) {
   return (
-    <div className={cn("no-scrollbar flex max-w-full gap-1 overflow-x-auto rounded-full bg-tint-sand p-1", className)}>
+    <div data-tour={tour} className={cn("no-scrollbar flex max-w-full gap-1 overflow-x-auto rounded-full bg-tint-sand p-1", className)}>
       {options.map((option) => (
         <button
           key={option.value}
@@ -307,6 +314,132 @@ export function Drawer({
         </div>
       )}
     </AnimatePresence>
+  );
+}
+
+/* ---------- Popover and toast ---------- */
+
+const within = (value: number, min: number, max: number) => Math.min(Math.max(value, min), Math.max(min, max));
+
+/**
+ * A small menu that opens beside whatever was just tapped or dropped, found by
+ * a CSS selector. On phones it is a sheet along the bottom instead.
+ */
+export function Popover({
+  anchor,
+  onClose,
+  title,
+  subtitle,
+  children,
+  footer,
+}: {
+  anchor: string;
+  onClose: () => void;
+  title: string;
+  subtitle?: ReactNode;
+  children: ReactNode;
+  footer?: ReactNode;
+}) {
+  const panel = useRef<HTMLDivElement>(null);
+
+  const place = useCallback(() => {
+    const el = panel.current;
+    if (!el) return;
+    if (window.innerWidth < 640) {
+      el.style.left = "";
+      el.style.top = "";
+      return;
+    }
+    const target = [...document.querySelectorAll(anchor)].find((node) => node.getClientRects().length > 0)?.getBoundingClientRect();
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const w = el.offsetWidth;
+    const h = el.offsetHeight;
+    let x = (vw - w) / 2;
+    let y = (vh - h) / 2;
+    if (target) {
+      const level = within(target.top - 16, 12, vh - h - 12);
+      if (vw - target.right >= w + 24) [x, y] = [target.right + 12, level];
+      else if (target.left >= w + 24) [x, y] = [target.left - 12 - w, level];
+      else [x, y] = [within(target.left, 12, vw - w - 12), within(target.bottom + 12, 12, vh - h - 12)];
+    }
+    el.style.left = `${Math.round(x)}px`;
+    el.style.top = `${Math.round(y)}px`;
+  }, [anchor]);
+
+  useLayoutEffect(() => {
+    place();
+    const observer = new ResizeObserver(place);
+    if (panel.current) observer.observe(panel.current);
+    window.addEventListener("resize", place);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", place);
+    };
+  }, [place]);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => event.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = "";
+    };
+  }, [onClose]);
+
+  return (
+    <div className="fixed inset-0 z-[70] animate-fade" role="dialog" aria-modal aria-label={title}>
+      <div onClick={onClose} className="absolute inset-0 bg-ink/30 backdrop-blur-[1px]" />
+      <div
+        ref={panel}
+        className="fixed flex max-h-[92dvh] flex-col rounded-t-4xl bg-paper shadow-lift max-sm:inset-x-0 max-sm:bottom-0 sm:max-h-[calc(100dvh-1.5rem)] sm:w-[23rem] sm:rounded-3xl"
+      >
+        <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-4">
+          <div className="min-w-0">
+            <h2 className="truncate text-base font-semibold tracking-tight text-ink">{title}</h2>
+            {subtitle && <div className="mt-0.5 text-sm text-muted">{subtitle}</div>}
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="grid size-8 shrink-0 place-items-center rounded-full bg-white text-ink shadow-soft hover:bg-tint-sand"
+          >
+            <X className="size-4" />
+          </button>
+        </div>
+        <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4">{children}</div>
+        {footer && (
+          <div className="flex flex-wrap gap-2 border-t border-line bg-white px-5 py-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] sm:rounded-b-3xl">
+            {footer}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** A short confirmation along the bottom that clears itself. Give each new message its own `key`. */
+export function Toast({ children, onDone, duration = 7000 }: { children: ReactNode; onDone: () => void; duration?: number }) {
+  const done = useRef(onDone);
+  useEffect(() => {
+    done.current = onDone;
+  });
+  useEffect(() => {
+    const timer = window.setTimeout(() => done.current(), duration);
+    return () => window.clearTimeout(timer);
+  }, [duration]);
+
+  return (
+    <div className="pointer-events-none fixed inset-x-0 bottom-24 z-[60] flex justify-center px-4 lg:bottom-8 lg:left-64 print:hidden">
+      <div
+        role="status"
+        className="pointer-events-auto flex animate-rise flex-wrap items-center justify-center gap-x-4 gap-y-1 rounded-3xl bg-navy px-5 py-3 text-sm font-medium text-white shadow-lift"
+      >
+        {children}
+      </div>
+    </div>
   );
 }
 

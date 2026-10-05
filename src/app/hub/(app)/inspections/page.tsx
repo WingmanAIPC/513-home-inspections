@@ -62,7 +62,7 @@ function Inspections() {
   return (
     <>
       <PageHeader title="Every" accent="inspection" lead="Every job from booking to delivered report.">
-        <Link href="/hub/inspections/new" className={btn("primary", "sm:hidden")}>
+        <Link href="/hub/inspections/new" data-tour="new-inspection" className={btn("primary", "sm:hidden")}>
           <Plus className="size-4" />
           New inspection
         </Link>
@@ -71,6 +71,7 @@ function Inspections() {
       <Card className="p-3 sm:p-4">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <Segmented
+            data-tour="jobs-views"
             value={view}
             onChange={(next) => {
               setView(next);
@@ -84,7 +85,7 @@ function Inspections() {
               { value: "all", label: "All" },
             ]}
           />
-          <label className="relative block lg:w-72">
+          <label data-tour="jobs-search" className="relative block lg:w-72">
             <Search className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-subtle" />
             <input
               value={query}
@@ -114,12 +115,13 @@ function Inspections() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-line border-t border-line">
-                {rows.slice(0, limit).map((job) => {
+                {rows.slice(0, limit).map((job, index) => {
                   const status = statusOf(job);
                   const client = contacts.get(job.clientId);
                   return (
                     <tr
                       key={job.id}
+                      data-tour={index === 0 ? "jobs-row" : undefined}
                       onClick={() => open(job.id)}
                       className="cursor-pointer transition hover:bg-paper/70 [&>td]:px-3 [&>td]:py-3.5"
                     >
@@ -151,10 +153,10 @@ function Inspections() {
 
             {/* Cards (phone) */}
             <ul className="mt-3 space-y-2 md:hidden">
-              {rows.slice(0, limit).map((job) => {
+              {rows.slice(0, limit).map((job, index) => {
                 const status = statusOf(job);
                 return (
-                  <li key={job.id}>
+                  <li key={job.id} data-tour={index === 0 ? "jobs-row" : undefined}>
                     <button
                       type="button"
                       onClick={() => open(job.id)}

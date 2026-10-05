@@ -75,7 +75,7 @@ function Contacts() {
   return (
     <>
       <PageHeader title="Your" accent="people" lead={TABS.find((t) => t.value === tab)!.blurb}>
-        <Button onClick={() => setAdding(true)}>
+        <Button data-tour="contacts-add" onClick={() => setAdding(true)}>
           <Plus className="size-4" />
           Add contact
         </Button>
@@ -83,6 +83,7 @@ function Contacts() {
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <Segmented
+          data-tour="contacts-tabs"
           value={tab}
           onChange={(next) => {
             setLimit(PAGE);
@@ -110,10 +111,10 @@ function Contacts() {
         </div>
       ) : (
         <ul className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
-          {list.slice(0, limit).map((contact) => {
+          {list.slice(0, limit).map((contact, index) => {
             const jobs = jobsBy.get(contact.id) ?? [];
             return (
-              <li key={contact.id}>
+              <li key={contact.id} data-tour={index === 0 ? "contact-card" : undefined}>
                 <button
                   type="button"
                   onClick={() => setOpenId(contact.id)}
@@ -228,8 +229,8 @@ function AgentBoard({
         </div>
       ) : (
         <ul className="mt-3 grid gap-2 lg:grid-cols-2">
-          {rows.map((row) => (
-            <li key={row.agent.id}>
+          {rows.map((row, index) => (
+            <li key={row.agent.id} data-tour={index === 0 ? "contact-card" : undefined}>
               <button
                 type="button"
                 onClick={() => onOpen(row.agent.id)}
