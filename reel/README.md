@@ -28,9 +28,10 @@ to an even split.
 
 ## Logos
 
-`stage/assets/logos/operator-labs.svg` and `stage/assets/logos/jo.svg` are **typographic
-placeholders**. Drop the real white logos in with the same file names (SVG or PNG with a
-transparent background; rename the `src` in `stage/index.html` for PNG) and render again.
+- `stage/assets/logos/jo.png` is the white JO mark from jakeo.studio (`/jowhite.png`).
+- `stage/assets/logos/operator-labs.svg` is a **typographic placeholder**. Replace it with the
+  real white Operator Labs logo (SVG, or PNG with a transparent background and the `src`
+  in `stage/index.html` updated) and render again.
 
 ## Rebuild
 

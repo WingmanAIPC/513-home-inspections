@@ -148,4 +148,5 @@ img { display: block; }
 /* ---------- Studio outro ---------- */
 #logos { background: #070b12; }
 #logos .logo { position: absolute; left: 50%; top: 50%; width: 760px; height: 300px; margin: -150px 0 0 -380px; object-fit: contain; opacity: 0; }
+#logos #logoJO { width: 230px; height: 287px; margin: -150px 0 0 -115px; }
 #logos .flash { position: absolute; inset: 0; background: #fff; opacity: 0; }

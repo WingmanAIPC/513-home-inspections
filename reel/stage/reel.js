@@ -321,9 +321,9 @@ function sceneHub(t) {
   show(el, on);
   if (!on) return;
   const enter = P(t, 22.3, 23.3, E.outCubic);
-  const exit = P(t, 33.3, 34.05, E.inCubic);
+  const exit = P(t, 33.15, 33.85, E.inCubic);
   const v = setBrowser(el, RIGHT, `translate(${exit * 1100}px, ${(1 - enter) * 60}px) rotate(${exit * 4}deg)`);
-  el.style.opacity = 1 - P(t, 33.7, 34.05);
+  el.style.opacity = 1 - P(t, 33.55, 33.85);
   const cam = el.querySelector(".cam");
   const base = $("#hubBase");
   const seq = $("#hubSeq");
@@ -412,7 +412,7 @@ function sceneTablet(t) {
   const on = t >= 33.4 && t < 38.7;
   show(el, on);
   if (!on) return;
-  const enter = P(t, 33.55, 34.55, E.outExpo);
+  const enter = P(t, 33.8, 34.8, E.outExpo);
   const exit = P(t, 37.85, 38.6, E.inCubic);
   const x = 1000, y = 72;
   el.style.transform = `translate(${x + exit * 1000}px, ${y + (1 - enter) * 1000}px) rotate(${(1 - enter) * -5 + exit * 5}deg) scale(${lerp(0.985, 1.0, P(t, 34, 37.8, E.inOutSine))})`;
@@ -428,7 +428,7 @@ function sceneTablet(t) {
     [202, 229, 1.7],
     [229, 262, 1.0],
   ];
-  const t0 = 34.15;
+  const t0 = 34.4;
   const k = clamp(remap(segs, Math.max(0, t - t0)), 0, m.frames - 1);
   setSrc($("#tabletSeq"), seqSrc("sign", k));
   const touch = $("#tabletTouch");
