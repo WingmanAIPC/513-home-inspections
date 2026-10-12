@@ -29,9 +29,8 @@ to an even split.
 ## Logos
 
 - `stage/assets/logos/jo.png` is the white JO mark from jakeo.studio (`/jowhite.png`).
-- `stage/assets/logos/operator-labs.svg` is the Operator Labs icon redrawn as a vector from
-  the supplied artwork (four equal bars), inverted for the dark outro: the asterisk is white
-  and the slash stays red (`#c8102e`).
+- `stage/assets/logos/operator-labs.png` is the supplied Operator Labs icon for dark
+  backgrounds: white asterisk, red slash, transparent background.
 
 ## Rebuild
 
