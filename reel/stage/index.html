@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>513 Highlight Reel</title>
+<meta name="viewport" content="width=1920, height=1080">
+<link rel="stylesheet" href="reel.css">
+</head>
+<body>
+<div id="stage">
+
+  <!-- Paper ground shared by the website and hub beats -->
+  <div id="paper" class="layer">
+    <div class="glow glow-red"></div>
+    <div class="glow glow-navy"></div>
+  </div>
+
+  <!-- Montage wall (hub, final beat before the end card) -->
+  <div id="wall" class="layer">
+    <div class="wall-plane">
+      <div class="wall-col" data-speed="1.0">
+        <div class="tile"><img data-src="prep/h_inspections.jpg"></div>
+        <div class="tile phone-tile"><img data-src="prep/hm_overview.jpg"></div>
+        <div class="tile"><img data-src="prep/h_academy.jpg"></div>
+        <div class="tile"><img data-src="prep/h_overview.jpg"></div>
+      </div>
+      <div class="wall-col" data-speed="1.35">
+        <div class="tile"><img data-src="prep/h_connections_map.jpg"></div>
+        <div class="tile"><img data-src="prep/h_contacts.jpg"></div>
+        <div class="tile"><img data-src="prep/h_tour.jpg"></div>
+        <div class="tile phone-tile"><img data-src="prep/hm_schedule.jpg"></div>
+      </div>
+      <div class="wall-col" data-speed="0.8">
+        <div class="tile"><img data-src="prep/h_settings.jpg"></div>
+        <div class="tile phone-tile"><img data-src="prep/hm_leads.jpg"></div>
+        <div class="tile"><img data-src="prep/h_schedule.jpg"></div>
+        <div class="tile"><img data-src="prep/h_leads.jpg"></div>
+      </div>
+    </div>
+    <div class="wall-fade"></div>
+  </div>
+
+  <!-- Left-hand captions, one per beat -->
+  <div id="captions" class="layer">
+    <div class="tb" id="tb-w2">
+      <div class="eyebrow"><i></i><span>The website</span></div>
+      <h2><span class="ln"><span>Built to</span></span><span class="ln"><span><em>book.</em></span></span></h2>
+      <p class="sub"><span>Every page leads to the scheduler or a&nbsp;call.</span></p>
+    </div>
+    <div class="tb" id="tb-w3">
+      <div class="eyebrow"><i></i><span>Local search</span></div>
+      <h2><span class="ln"><span><em class="count" id="count">0</em></span></span><span class="ln"><span>town pages.</span></span></h2>
+      <p class="sub"><span>One for every community from Cincinnati to&nbsp;Dayton.</span></p>
+    </div>
+    <div class="tb" id="tb-w4">
+      <div class="eyebrow"><i></i><span>On the phone</span></div>
+      <h2><span class="ln"><span>Booked in a</span></span><span class="ln"><span>few <em>taps.</em></span></span></h2>
+      <p class="sub"><span>Call-back requests go straight to the&nbsp;hub.</span></p>
+    </div>
+    <div class="tb" id="tb-h1">
+      <div class="eyebrow"><i></i><span>513 Hub</span></div>
+      <h2><span class="ln"><span>The business</span></span><span class="ln"><span>at a <em>glance.</em></span></span></h2>
+      <p class="sub"><span>Today’s jobs, new leads and anything that needs a&nbsp;nudge.</span></p>
+    </div>
+    <div class="tb" id="tb-h2">
+      <div class="eyebrow"><i></i><span>Leads</span></div>
+      <h2><span class="ln"><span>First call</span></span><span class="ln"><span>to <em>booked.</em></span></span></h2>
+      <p class="sub"><span>Every enquiry on one board. Drag a lead to move it&nbsp;along.</span></p>
+    </div>
+    <div class="tb" id="tb-h3">
+      <div class="eyebrow"><i></i><span>Schedule</span></div>
+      <h2><span class="ln"><span>Reschedule</span></span><span class="ln"><span>with a <em>drag.</em></span></span></h2>
+      <p class="sub"><span>It flags a clash before anything&nbsp;moves.</span></p>
+    </div>
+    <div class="tb" id="tb-h4">
+      <div class="eyebrow"><i></i><span>Agreements</span></div>
+      <h2><span class="ln"><span>Signed on</span></span><span class="ln"><span>the <em>spot.</em></span></span></h2>
+      <p class="sub"><span>Three documents, one signature, on any&nbsp;device.</span></p>
+    </div>
+    <div class="tb" id="tb-m">
+      <div class="eyebrow"><i></i><span>And the rest</span></div>
+      <h2><span class="ln"><span>One place</span></span><span class="ln"><span>for <em>all of it.</em></span></span></h2>
+      <p class="sub"><span>Inspections, contacts, AI training, tool hand-offs and guided&nbsp;tours.</span></p>
+    </div>
+  </div>
+
+  <!-- Browser window used by the website beats -->
+  <div class="browser" id="bSite">
+    <div class="chrome"><div class="dots"><i></i><i></i><i></i></div><div class="url"><svg viewBox="0 0 16 16"><path d="M4.5 7V5.5a3.5 3.5 0 0 1 7 0V7M3.5 7h9v6.5h-9z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg><span>513homeinspections.com</span></div></div>
+    <div class="view">
+      <div class="cam">
+        <div class="scroll"><img id="homeStrip" data-src="prep/home_strip.jpg"></div>
+        <img class="fixed" id="homeHeader" data-src="prep/header.png">
+        <img class="fixed page" id="cityImg">
+      </div>
+    </div>
+  </div>
+
+  <!-- Browser window used by the hub beats -->
+  <div class="browser" id="bHub">
+    <div class="chrome"><div class="dots"><i></i><i></i><i></i></div><div class="url"><svg viewBox="0 0 16 16"><path d="M4.5 7V5.5a3.5 3.5 0 0 1 7 0V7M3.5 7h9v6.5h-9z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg><span>513homeinspections.com/hub</span></div></div>
+    <div class="view">
+      <div class="cam">
+        <img class="fixed page" id="hubBase" data-src="prep/h_overview.jpg">
+        <img class="fixed page" id="hubSeq">
+        <div class="dim" id="hubDim"></div>
+        <div class="lift" id="hubLift"><img data-src="prep/h_overview.jpg"></div>
+        <div class="cursor" id="cursor">
+          <svg viewBox="0 0 24 24"><path d="M5 2.5v17.2l4.3-4.1 2.8 6.4 2.9-1.3-2.8-6.3 6-.3z" fill="#0e1a2b" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>
+          <div class="ring"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Phone (mobile booking beat) -->
+  <div class="device phone" id="phone">
+    <div class="screen">
+      <div class="status"><b>9:41</b><span class="island"></span><svg viewBox="0 0 64 14"><path d="M2 10h3v3H2zM8 7h3v6H8zM14 4h3v9h-3zM20 1h3v12h-3z" fill="#0e1a2b"/><path d="M33 5.2a8.5 8.5 0 0 1 12 0M35.4 7.6a5 5 0 0 1 7.2 0M39 10.5l0 0" stroke="#0e1a2b" stroke-width="1.6" fill="none" stroke-linecap="round"/><rect x="48.5" y="2.5" width="12.5" height="8" rx="2.2" fill="none" stroke="#0e1a2b" stroke-opacity=".45"/><rect x="50" y="4" width="9.5" height="5" rx="1.2" fill="#0e1a2b"/></svg></div>
+      <div class="content">
+        <img id="phoneSeq">
+        <div class="touch" id="phoneTouch"><div class="ring"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tablet (agreements beat) -->
+  <div class="device tablet" id="tablet">
+    <div class="screen">
+      <div class="content">
+        <img id="tabletSeq">
+        <div class="touch" id="tabletTouch"><div class="ring"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Navy panels -->
+  <div class="panel navy" id="intro">
+    <div class="glow glow-red"></div>
+    <div class="inner">
+      <div class="lockup" id="introLockup">
+        <svg class="mark" id="introMark" viewBox="0 0 64 64">
+          <rect class="tile" width="64" height="64" rx="18" fill="#ffffff"/>
+          <path class="chim" d="M43.5 17v7" fill="none" stroke="#c8372d" stroke-width="4.5" stroke-linecap="round"/>
+          <path class="roof" d="M12.5 30 32 14l19.5 16" fill="none" stroke="#c8372d" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" pathLength="1"/>
+          <text class="num" x="32" y="51" text-anchor="middle" font-size="19.5" font-weight="700" letter-spacing="-0.6" fill="#14284b">513</text>
+        </svg>
+        <div class="word" id="introWord">
+          <div class="w1"><b>513</b> <span>Home Inspections</span></div>
+          <div class="w2">Fairfield, Ohio</div>
+        </div>
+      </div>
+      <p class="tag" id="introTag">A new website, and the hub behind&nbsp;it.</p>
+    </div>
+  </div>
+
+  <div class="panel navy" id="hubTitle">
+    <div class="glow glow-red"></div>
+    <div class="inner">
+      <div class="lockup">
+        <svg class="mark" viewBox="0 0 64 64">
+          <rect width="64" height="64" rx="18" fill="#ffffff"/>
+          <path d="M43.5 17v7" fill="none" stroke="#c8372d" stroke-width="4.5" stroke-linecap="round"/>
+          <path d="M12.5 30 32 14l19.5 16" fill="none" stroke="#c8372d" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <text x="32" y="51" text-anchor="middle" font-size="19.5" font-weight="700" letter-spacing="-0.6" fill="#14284b">513</text>
+        </svg>
+        <div class="word">
+          <div class="w1"><b>513</b> <span>Hub</span></div>
+          <div class="w2">Home Inspections</div>
+        </div>
+      </div>
+      <h1 class="big"><span class="ln"><span>Where the business <em>runs.</em></span></span></h1>
+    </div>
+  </div>
+
+  <div class="panel navy" id="end">
+    <div class="glow glow-red"></div>
+    <div class="glow glow-blue"></div>
+    <div class="inner">
+      <svg class="mark" viewBox="0 0 64 64">
+        <rect width="64" height="64" rx="18" fill="#ffffff"/>
+        <path d="M43.5 17v7" fill="none" stroke="#c8372d" stroke-width="4.5" stroke-linecap="round"/>
+        <path d="M12.5 30 32 14l19.5 16" fill="none" stroke="#c8372d" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="32" y="51" text-anchor="middle" font-size="19.5" font-weight="700" letter-spacing="-0.6" fill="#14284b">513</text>
+      </svg>
+      <div class="label">513 Home Inspections</div>
+      <h1 class="big"><span class="ln"><span>Modern inspections,</span></span><span class="ln"><span><em>old-school integrity.</em></span></span></h1>
+      <div class="chips"><span>The website</span><span>513 Hub</span><span>Agreements</span><span>AI Academy</span></div>
+      <div class="site">513homeinspections.com</div>
+    </div>
+  </div>
+
+  <!-- Studio outro: logos flash in white -->
+  <div class="panel" id="logos">
+    <img class="logo" id="logoOL" src="assets/logos/operator-labs.svg" alt="Operator Labs">
+    <img class="logo" id="logoJO" src="assets/logos/jo.svg" alt="JO">
+    <div class="flash" id="flash"></div>
+  </div>
+
+</div>
+<script src="reel.js"></script>
+</body>
+</html>
