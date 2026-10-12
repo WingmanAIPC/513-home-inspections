@@ -1,15 +1,9 @@
-<!-- Operator Labs icon, one-colour white: four 1100x186 bars; the rising slash is separated from the asterisk by a knockout gap. -->
+<!-- Operator Labs icon for dark backgrounds: the black asterisk inverted to white, the slash kept red. Four 1100x186 bars. -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 1100">
-  <defs>
-    <mask id="cut" maskUnits="userSpaceOnUse" x="0" y="0" width="1100" height="1100">
-      <rect width="1100" height="1100" fill="#fff"/>
-      <rect x="439" y="-100" width="222" height="1300" fill="#000" transform="rotate(45 550 550)"/>
-    </mask>
-  </defs>
-  <g fill="#fff" mask="url(#cut)">
+  <g fill="#fff">
     <rect x="457" y="0" width="186" height="1100"/>
     <rect x="0" y="457" width="1100" height="186"/>
     <rect x="457" y="0" width="186" height="1100" transform="rotate(-45 550 550)"/>
   </g>
-  <rect x="457" y="0" width="186" height="1100" fill="#fff" transform="rotate(45 550 550)"/>
+  <rect x="457" y="0" width="186" height="1100" fill="#c8102e" transform="rotate(45 550 550)"/>
 </svg>
