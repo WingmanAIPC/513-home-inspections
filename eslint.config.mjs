@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Video tooling run with plain Node and Playwright, not part of the app.
+    "reel/**",
   ]),
 ]);
 
