@@ -29,9 +29,10 @@ to an even split.
 ## Logos
 
 - `stage/assets/logos/jo.png` is the white JO mark from jakeo.studio (`/jowhite.png`).
-- `stage/assets/logos/operator-labs.svg` is a **typographic placeholder**. Replace it with the
-  real white Operator Labs logo (SVG, or PNG with a transparent background and the `src`
-  in `stage/index.html` updated) and render again.
+- `stage/assets/logos/operator-labs.svg` is the Operator Labs icon redrawn as a vector from
+  the supplied artwork: four equal bars, with the rising slash set apart from the asterisk by
+  a knockout gap so it still reads in one colour. To keep the slash red instead, delete the
+  `mask` attribute and set the last `rect` to `fill="#c8102e"`.
 
 ## Rebuild
 
