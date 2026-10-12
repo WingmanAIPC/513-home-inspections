@@ -11,10 +11,10 @@ export const metadata: Metadata = {
 export default function SpectoraLitePage() {
   return (
     <div className="min-h-full bg-paper text-ink">
-      <header className="border-b border-line bg-card">
+      <header className="border-b-4 border-brand bg-navy">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6">
-          <Logo />
-          <p className="text-sm text-muted">
+          <Logo onDark />
+          <p className="text-sm text-white/85">
             Spectora-lite · an add-on that works alongside Spectora
           </p>
         </div>
@@ -27,7 +27,7 @@ export default function SpectoraLitePage() {
           Andy&rsquo;s Plaud recording into a draft, and keeping Cheryl&rsquo;s day in one place.
         </p>
 
-        <div className="mt-6 grid gap-6 lg:grid-cols-2">
+        <div className="mt-6 grid gap-6">
           <AndyCard />
           <CherylCard />
         </div>
@@ -36,8 +36,9 @@ export default function SpectoraLitePage() {
       </main>
 
       <footer className="mt-auto border-t border-line bg-card">
-        <div className="mx-auto max-w-6xl px-4 py-4 text-sm text-muted sm:px-6">
-          513 Home Inspections · Fairfield, OH · Built by Operator Labs
+        <div className="mx-auto flex max-w-6xl flex-wrap justify-between gap-2 px-4 py-4 text-xs text-muted sm:px-6">
+          <span>513 Home Inspections · Fairfield, OH</span>
+          <span>Built by Operator Labs</span>
         </div>
       </footer>
     </div>
