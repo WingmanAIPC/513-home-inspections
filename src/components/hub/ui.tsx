@@ -172,9 +172,18 @@ export function Segmented<T extends string>({
         <button
           key={option.value}
           type="button"
+          ref={(node) => {
+            // Keep the selected tab in view without scrolling the page behind it.
+            const parent = node?.parentElement;
+            if (!node || !parent || value !== option.value) return;
+            const left = node.offsetLeft;
+            const right = left + node.offsetWidth;
+            if (left < parent.scrollLeft) parent.scrollLeft = left;
+            else if (right > parent.scrollLeft + parent.clientWidth) parent.scrollLeft = right - parent.clientWidth;
+          }}
           onClick={() => onChange(option.value)}
           className={cn(
-            "flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-semibold transition",
+            "flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold transition sm:px-3.5",
             value === option.value ? "bg-white text-ink shadow-soft" : "text-muted hover:text-ink",
           )}
         >

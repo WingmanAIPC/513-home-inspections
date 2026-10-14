@@ -7,6 +7,7 @@ import { Suspense, useMemo, useState } from "react";
 import { SignaturePad } from "@/components/docs/signature-pad";
 import { DocStatusChip } from "@/components/docs/status";
 import { useHubState } from "@/components/hub/shell";
+import { SpectoraTool } from "@/components/hub/spectora-tool";
 import { btn, Button, Card, Chip, Empty, PageHeader, Segmented } from "@/components/hub/ui";
 import { serviceLabel } from "@/lib/hub/derive";
 import { DOC_STATUS_LABEL, isStarter, mergeTemplates, needsReview, type Template } from "@/lib/hub/documents";
@@ -14,7 +15,13 @@ import { allPackets, PACKET_LABEL, type Packet } from "@/lib/hub/packets";
 import { hub } from "@/lib/hub/store";
 import { cn, formatDay, timeAgo } from "@/lib/utils";
 
-type Tab = "agreements" | "templates";
+type Tab = "agreements" | "templates" | "spectora";
+
+const TAB_QUERY: Record<Tab, string> = {
+  agreements: "/hub/documents",
+  templates: "/hub/documents?tab=templates",
+  spectora: "/hub/documents?tab=spectora",
+};
 type Filter = "all" | "waiting" | "signed";
 
 export default function DocumentsPage() {
@@ -28,7 +35,8 @@ export default function DocumentsPage() {
 function Documents() {
   const state = useHubState();
   const router = useRouter();
-  const tab: Tab = useSearchParams().get("tab") === "templates" ? "templates" : "agreements";
+  const tabParam = useSearchParams().get("tab");
+  const tab: Tab = tabParam === "templates" || tabParam === "spectora" ? tabParam : "agreements";
   const [filter, setFilter] = useState<Filter>("all");
 
   const packets = useMemo(() => allPackets(state), [state]);
@@ -46,14 +54,24 @@ function Documents() {
 
   return (
     <>
-      <PageHeader title="Agreements," accent="signed" lead="Create the agreement for an inspection, send one link, and get it signed before Andy arrives.">
-        <Link href="/hub/documents/new" data-tour="docs-new" className={btn("brand")}>
-          <FilePlus2 className="size-4" />
-          New agreement
-        </Link>
+      <PageHeader
+        title={tab === "spectora" ? "Notes for" : "Agreements,"}
+        accent={tab === "spectora" ? "Spectora" : "signed"}
+        lead={
+          tab === "spectora"
+            ? "Pick the inspection, review what was seen, then copy it into Spectora."
+            : "Create the agreement for an inspection, send one link, and get it signed before Andy arrives."
+        }
+      >
+        {tab !== "spectora" && (
+          <Link href="/hub/documents/new" data-tour="docs-new" className={btn("brand")}>
+            <FilePlus2 className="size-4" />
+            New agreement
+          </Link>
+        )}
       </PageHeader>
 
-      {!setupDone && (
+      {tab !== "spectora" && !setupDone && (
         <div data-tour="docs-setup" className="blueprint relative mb-3 overflow-hidden rounded-3xl bg-navy p-6 text-white sm:p-7">
           <h2 className="text-xl font-semibold tracking-tight">
             Two steps to get <span className="text-brand-300">ready.</span>
@@ -75,7 +93,7 @@ function Documents() {
         </div>
       )}
 
-      <div data-tour="docs-stats" className="grid gap-3 sm:grid-cols-3">
+      {tab !== "spectora" && <div data-tour="docs-stats" className="grid gap-3 sm:grid-cols-3">
         {[
           { tint: "bg-tint-peach", value: waiting.length, label: "waiting for a signature", note: waiting.some((p) => p.status === "viewed") ? "Some have been opened" : "Sent to the client" },
           { tint: "bg-tint-mint", value: signedThisMonth, label: "signed this month", note: "Client and inspector" },
@@ -87,16 +105,17 @@ function Documents() {
             <p className="text-xs text-ink/60">{tile.note}</p>
           </div>
         ))}
-      </div>
+      </div>}
 
-      <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className={cn("flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between", tab === "spectora" ? "" : "mt-6")}>
         <Segmented
           data-tour="docs-tabs"
           value={tab}
-          onChange={(next) => router.replace(next === "templates" ? "/hub/documents?tab=templates" : "/hub/documents", { scroll: false })}
+          onChange={(next) => router.replace(TAB_QUERY[next], { scroll: false })}
           options={[
             { value: "agreements", label: "Agreements", count: packets.filter((p) => p.status !== "void").length },
             { value: "templates", label: "Templates", count: templates.length },
+            { value: "spectora", label: "Spectora", count: state.proposals.length || undefined },
           ]}
         />
         {tab === "agreements" && (
@@ -112,7 +131,9 @@ function Documents() {
         )}
       </div>
 
-      {tab === "agreements" ? (
+      {tab === "spectora" ? (
+        <SpectoraTool />
+      ) : tab === "agreements" ? (
         shown.length === 0 ? (
           <div data-tour="docs-list" className="mt-3">
             <Empty

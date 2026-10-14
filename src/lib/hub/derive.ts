@@ -41,6 +41,16 @@ export function attentionItems(state: HubState, clients: Map<string, Contact>): 
       items.push({ id: `pay-${job.id}`, tone: "amber", title: `Payment pending: ${name(job)}`, detail: `${job.address}, ${job.city}`, href: `/hub/inspections?job=${job.id}` });
     }
   }
+  const waitingNotes = state.proposals?.length ?? 0;
+  if (waitingNotes) {
+    items.push({
+      id: "spectora-inbox",
+      tone: "amber",
+      title: `${waitingNotes} ${waitingNotes === 1 ? "item is" : "items are"} waiting in Documents`,
+      detail: "Voice notes and assistant updates are not added until you say yes.",
+      href: "/hub/documents?tab=spectora",
+    });
+  }
   const reviews = state.inspections.filter((job) => job.reportSent && !job.reviewRequested && job.date >= addDays(today, -10));
   if (reviews.length) {
     items.push({

@@ -418,13 +418,16 @@ function JobDrawer({
       <Card className="p-5">
         <p className="text-sm font-semibold text-ink">Spectora handoff</p>
         <p className="mt-1 text-sm text-muted">
-          Copy this order and paste it into a new inspection in Spectora, which builds the agreement and report.
+          Copy this order and paste it into a new inspection in Spectora. Walkthrough notes for the report live under Documents.
         </p>
         <pre className="mt-3 max-h-56 overflow-auto whitespace-pre-wrap rounded-2xl bg-paper p-4 font-mono text-xs leading-relaxed text-ink/80">
           {handoffText(job, client, agent, listingAgent)}
         </pre>
         <div className="mt-3 flex flex-wrap gap-2">
           <CopyButton text={handoffText(job, client, agent, listingAgent)} label="Copy order" />
+          <Link href={`/hub/documents?tab=spectora&job=${job.id}&step=review`} className={btn("outline")}>
+            Report notes
+          </Link>
           <a href="https://app.spectora.com" target="_blank" rel="noopener noreferrer" className={btn("soft")}>
             Open Spectora
             <ExternalLink className="size-4" />

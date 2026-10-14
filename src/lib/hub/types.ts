@@ -124,11 +124,94 @@ export type HubState = {
   documents: Doc[];
   /** The inspector's drawn signature (PNG data URL), applied to every new agreement. Empty until set. */
   inspectorSignature: string;
+  /** Spectora report notes, one per inspection. */
+  reports: SpectoraReport[];
+  /** Voice notes and assistant updates waiting for a yes. They are not real records yet. */
+  proposals: Proposal[];
 };
 
 export type ActivityKind = "ai" | "export" | "copy" | "import";
 
 export type Activity = { id: string; at: string; kind: ActivityKind; detail: string };
+
+/** How urgent a Spectora note is, in plain language. */
+export const FINDING_ACTIONS = ["watch", "repair", "safety"] as const;
+export type FindingAction = (typeof FINDING_ACTIONS)[number];
+
+export const FINDING_ACTION_LABEL: Record<FindingAction, string> = {
+  watch: "Keep an eye on it",
+  repair: "Needs repair",
+  safety: "Safety",
+};
+
+/** One thing Andy saw, written so it can be pasted into a Spectora report. */
+export type ReportFinding = {
+  id: string;
+  /** System or room, such as Roof or Electrical. */
+  area: string;
+  title: string;
+  note: string;
+  /** A file name or photo number Andy can match to the picture in Spectora. */
+  photo: string;
+  /** Built-in sample picture only. Incoming notes never set this. */
+  photoSrc?: string;
+  /** Place in the voice note, such as 00:14:22. */
+  at?: string;
+  action: FindingAction;
+};
+
+/** Report notes for one inspection. The people and property stay on the inspection itself. */
+export type SpectoraReport = {
+  inspectionId: string;
+  /** Areas Andy walked. */
+  areas: string[];
+  findings: ReportFinding[];
+  /** The voice note these findings came from, if there is one. */
+  transcript: string;
+  updatedAt: string;
+};
+
+export type ProposalSource = "plaud" | "assistant";
+
+type ProposalBase = {
+  id: string;
+  createdAt: string;
+  source: ProposalSource;
+  /** One sentence Andy or Cheryl can read before saying yes. */
+  summary: string;
+};
+
+export type Proposal =
+  | (ProposalBase & {
+      kind: "lead";
+      lead: Omit<Lead, "id" | "createdAt">;
+    })
+  | (ProposalBase & {
+      kind: "contact";
+      contact: Omit<Contact, "id" | "createdAt">;
+    })
+  | (ProposalBase & {
+      kind: "schedule";
+      schedule: {
+        inspectionId?: string;
+        /** Used to point at the right job when the sender does not know the id. */
+        address?: string;
+        date?: string;
+        start?: string;
+        durationMin?: number;
+        access?: string;
+      };
+    })
+  | (ProposalBase & {
+      kind: "report";
+      report: {
+        inspectionId?: string;
+        address?: string;
+        transcript?: string;
+        areas?: string[];
+        findings?: Omit<ReportFinding, "id">[];
+      };
+    });
 
 /** What the intake form collects; also the shape the AI extractor returns. */
 export type IntakeDraft = {
