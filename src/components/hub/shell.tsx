@@ -84,6 +84,7 @@ function Frame({ state, children }: { state: HubState | null; children: ReactNod
     router.replace("/hub/login");
   }
   const newLeads = state?.leads.filter((lead) => lead.stage === "new").length ?? 0;
+  const waitingNotes = state?.proposals.length ?? 0;
 
   return (
     // While a guided tour is showing, the page behind it can be looked at but not used.
@@ -116,6 +117,11 @@ function Frame({ state, children }: { state: HubState | null; children: ReactNod
                 {item.href === "/hub/leads" && newLeads > 0 && (
                   <span className="ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-brand px-1.5 text-[11px] font-bold text-white">
                     {newLeads}
+                  </span>
+                )}
+                {item.href === "/hub/documents" && waitingNotes > 0 && (
+                  <span className="ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-brand px-1.5 text-[11px] font-bold text-white">
+                    {waitingNotes}
                   </span>
                 )}
               </Link>
@@ -243,7 +249,7 @@ function Frame({ state, children }: { state: HubState | null; children: ReactNod
           type="button"
           onClick={() => setMoreOpen(true)}
           className={cn(
-            "flex flex-col items-center gap-1 py-2.5 text-[11px] font-semibold",
+            "relative flex flex-col items-center gap-1 py-2.5 text-[11px] font-semibold",
             NAV.slice(4).some((item) => isActive(pathname, item.href)) ? "text-navy" : "text-subtle",
           )}
         >
@@ -251,6 +257,7 @@ function Frame({ state, children }: { state: HubState | null; children: ReactNod
             <Ellipsis className="size-[18px]" />
           </span>
           More
+          {waitingNotes > 0 && <span className="absolute right-[22%] top-1.5 size-2 rounded-full bg-brand" />}
         </button>
       </nav>
 
@@ -268,6 +275,9 @@ function Frame({ state, children }: { state: HubState | null; children: ReactNod
             >
               <item.icon className="size-5 text-brand" />
               {item.label}
+              {item.href === "/hub/documents" && waitingNotes > 0 && (
+                <span className="ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-brand px-1.5 text-[11px] font-bold text-white">{waitingNotes}</span>
+              )}
             </Link>
           ))}
           {(user || server?.access === "passcode") && (

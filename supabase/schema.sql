@@ -30,7 +30,9 @@ create table if not exists public.hub_records (
   primary key (kind, id)
 );
 
--- Small shared values: the price list, and each person's Academy progress.
+-- Small shared values: the price list, each person's Academy progress,
+-- agreements (doc:), templates (tpl:), Spectora notes (report:) and the
+-- review queue (inbox:). The app uses these key prefixes; no extra tables.
 create table if not exists public.hub_settings (
   key text primary key,
   value jsonb not null,

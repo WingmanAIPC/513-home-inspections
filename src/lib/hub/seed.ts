@@ -1,11 +1,11 @@
 import { addDays, todayISO } from "@/lib/utils";
-import type { Contact, HubState, Inspection, Lead, LeadSource } from "./types";
+import type { Contact, HubState, Inspection, Lead, LeadSource, Proposal, SpectoraReport } from "./types";
 
 // SAMPLE DATA. Every person, company and address below is invented so the hub
 // has something realistic to show. Dates are generated relative to today so the
 // demo always looks current. Bump STATE_VERSION to force a reseed.
 
-export const STATE_VERSION = 6;
+export const STATE_VERSION = 7;
 
 /** Placeholder fees so intake can total a job. The owners set real ones in Settings. */
 export const SAMPLE_FEES: Record<string, number> = {
@@ -246,6 +246,155 @@ export function buildSeed(): HubState {
     { id: "ld_9", name: "Grant Reyes", phone: "(513) 555-1206", email: "grant.reyes@example.com", source: "Phone call", services: ["residential-home-inspection"], address: "", city: "Oxford", message: "Price shopping. Went with a cheaper inspector.", stage: "lost", createdAt: at(-6, 13), notes: "Lost on price. Worth a follow-up in a month." },
   ];
 
+  const jobAt = (address: string) => inspections.find((job) => job.address === address);
+  const megan = jobAt("5821 Winton Ridge Ln");
+  const jordan = jobAt("214 Canal View Ave");
+  const alicia = jobAt("1190 Sycamore Bend");
+
+  const reports: SpectoraReport[] = megan
+    ? [
+        {
+          inspectionId: megan.id,
+          areas: ["Roof", "Exterior", "Structure / foundation", "Electrical", "Plumbing", "Heating", "Interior"],
+          transcript: [
+            "00:02:10 Starting exterior, front elevation. Siding looks good overall.",
+            "00:14:22 South slope, shingles are curling and losing granules. Grab a photo of that.",
+            "00:21:47 Gutters are clear, downspouts extended. No notes.",
+            "00:37:05 Main panel, breaker fourteen is double tapped. Two conductors under one lug.",
+            "00:44:30 Kitchen GFCIs all trip and reset fine.",
+            "00:52:40 Water heater is a gas unit, no drip leg on the supply. Note that.",
+            "01:08:12 Furnace is a 2016 unit, filter is clean.",
+            "01:21:18 East foundation wall, vertical crack, maybe an eighth inch. No displacement.",
+          ].join("\n"),
+          updatedAt: at(0, 13),
+          findings: [
+            {
+              id: "fn_sample_roof",
+              area: "Roof",
+              title: "Worn, curling shingles",
+              note: "Granule loss and curling tabs on the south slope. A roofer should evaluate. The buyers asked about the roof age.",
+              photo: "roof-south.jpg",
+              photoSrc: "/spectora-lite/samples/roof.jpg",
+              at: "00:14:22",
+              action: "repair",
+            },
+            {
+              id: "fn_sample_panel",
+              area: "Electrical",
+              title: "Double-tapped breaker",
+              note: "Breaker 14 in the main panel has two conductors under one lug. An electrician should correct it.",
+              photo: "panel.jpg",
+              photoSrc: "/spectora-lite/samples/panel.jpg",
+              at: "00:37:05",
+              action: "safety",
+            },
+            {
+              id: "fn_sample_heater",
+              area: "Plumbing",
+              title: "No drip leg on the gas line",
+              note: "The gas supply at the water heater has no sediment trap. A plumber should add one.",
+              photo: "water-heater.jpg",
+              photoSrc: "/spectora-lite/samples/water-heater.jpg",
+              at: "00:52:40",
+              action: "repair",
+            },
+            {
+              id: "fn_sample_crack",
+              area: "Structure / foundation",
+              title: "Vertical crack, east wall",
+              note: "About 1/8 inch wide, with no displacement. Seal it and keep an eye on it.",
+              photo: "foundation.jpg",
+              photoSrc: "/spectora-lite/samples/foundation.jpg",
+              at: "01:21:18",
+              action: "watch",
+            },
+          ],
+        },
+      ]
+    : [];
+
+  const proposals: Proposal[] = [];
+  if (jordan) {
+    proposals.push({
+      id: "ib_sample_plaud",
+      createdAt: minutesAgo(40),
+      source: "plaud",
+      kind: "report",
+      summary: "Voice note from the Canal View walkthrough.",
+      report: {
+        inspectionId: jordan.id,
+        address: "214 Canal View Ave, Hamilton",
+        transcript: [
+          "00:06:10 Roof covering is worn on the south slope, with granule loss. A roofer should price it before the investor makes an offer.",
+          "00:18:40 Main panel, breaker 12 is double tapped.",
+          "00:31:05 The gas line at the water heater has no drip leg.",
+          "00:40:12 Furnace fired. Filter is clean.",
+        ].join("\n"),
+        areas: ["Roof", "Electrical", "Plumbing"],
+        findings: [
+          {
+            area: "Roof",
+            title: "Worn shingles on the south slope",
+            note: "Granule loss. A roofer should price repairs before the investor writes an offer.",
+            photo: "roof-south.jpg",
+            action: "repair",
+          },
+          {
+            area: "Electrical",
+            title: "Double-tapped breaker",
+            note: "Breaker 12 has two conductors under one lug.",
+            photo: "panel.jpg",
+            at: "00:18:40",
+            action: "safety",
+          },
+          {
+            area: "Plumbing",
+            title: "No drip leg on the gas line",
+            note: "The water heater supply has no sediment trap.",
+            photo: "",
+            at: "00:31:05",
+            action: "repair",
+          },
+        ],
+      },
+    });
+  }
+  proposals.push({
+    id: "ib_sample_lead",
+    createdAt: minutesAgo(18),
+    source: "assistant",
+    kind: "lead",
+    summary: "Wes Gallagher called about a pre-listing in Fairfield.",
+    lead: {
+      name: "Wes Gallagher",
+      phone: "(513) 555-0144",
+      email: "wes.gallagher@example.com",
+      source: "Phone call",
+      services: ["pre-listing"],
+      address: "18 Fairway Crossing",
+      city: "Fairfield",
+      message: "Thinking of listing in the spring. Wants a walkthrough before he talks to an agent.",
+      stage: "new",
+      notes: "Sample note from the assistant. Not a real client.",
+      preferredDate: addDays(today, 9),
+    },
+  });
+  if (alicia) {
+    proposals.push({
+      id: "ib_sample_schedule",
+      createdAt: minutesAgo(9),
+      source: "assistant",
+      kind: "schedule",
+      summary: "Move Alicia Vance to 11:00. Her agent is running late.",
+      schedule: {
+        inspectionId: alicia.id,
+        address: "1190 Sycamore Bend, Mason",
+        start: "11:00",
+        access: "Agent will meet on site, now arriving closer to 11.",
+      },
+    });
+  }
+
   return {
     version: STATE_VERSION,
     leads,
@@ -258,5 +407,7 @@ export function buildSeed(): HubState {
     templates: [],
     documents: [],
     inspectorSignature: "",
+    reports,
+    proposals,
   };
 }

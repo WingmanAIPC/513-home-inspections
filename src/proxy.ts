@@ -61,5 +61,5 @@ async function passcodeGate(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/hub/:path*", "/api/ai/:path*"],
+  matcher: ["/hub/:path*", "/api/ai/:path*", "/api/intake/mailbox"],
 };

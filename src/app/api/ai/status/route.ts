@@ -15,5 +15,8 @@ export function GET() {
     database: supabaseEnabled,
     /** Clients can open and sign agreements through a private link. */
     signing: supabaseEnabled && hasServiceKey(),
+    /** Voice-note and assistant intake are on when their tokens are set. The tokens themselves are never returned. */
+    plaudIntake: Boolean(process.env.PLAUD_INTAKE_TOKEN),
+    assistantIntake: Boolean(process.env.ASSISTANT_INTAKE_TOKEN),
   });
 }

@@ -26,7 +26,7 @@ Optional settings live in `.env.local` (see `.env.example`).
 | Hub data (leads, inspections, contacts) | Two modes. **With Supabase:** stored in your database, synced live between devices, starts empty. **Without:** sample data from `src/lib/hub/seed.ts` in the browser's localStorage. |
 | Hub login | **With Supabase:** Google sign-in, limited to the emails in the `hub_members` table and enforced by row-level security. **Without:** an optional shared passcode (`HUB_PASSCODE`), or open. |
 | AI note reader and message drafts | Real with `OPENROUTER_API_KEY` (model set by `OPENROUTER_MODEL`, default `anthropic/claude-opus-5.5`); otherwise a pattern-matching reader and templates, labelled as such in the UI. |
-| Spectora, ISN, Scribeware, Hive, Angi, Gmail | Not integrated. The Connections screen states this per tool and shows the paste, drop or file hand-off that works today. |
+| Spectora, ISN, Scribeware, Hive, Angi, Gmail | Not integrated. The Connections screen states this per tool and shows the paste, drop or file hand-off that works today. Spectora report notes are prepared under Documents → Spectora and copied in by hand. |
 | Smart inbox, calendar file, agent list export, encrypted backup | Real. They run in the browser; the Smart inbox uses the AI when a key is set and a rule-based sorter otherwise. |
 | Agreements (Documents) | Real. Templates with fill-in fields, one agreement packet per inspection, signing on the inspector's device or through a private link, a signed copy and an Ohio contract checklist. **The starter wording is not legal advice** and ships unapproved; the owners must supply or approve their own wording before anything can be sent. Link signing needs Supabase and the service role key. |
 | Guided tours | Real. Each hub tab walks a new person through its main tools the first time they open it, and the question mark in the top bar replays it. What each person has seen is stored with their account (`tours:<user id>` in `hub_settings`), or in the browser in demo mode. |
@@ -54,6 +54,67 @@ Hub → Documents replaces the agreement step the owners do in Spectora today.
 - **Ohio checklist**: each main agreement is checked against the contents listed in Ohio Administrative Code 1301:17-1-16(D)(2). It is a convenience check, not legal advice.
 - **Storage**: documents, edited templates and the inspector's signature live in the `hub_settings` table under `doc:`, `tpl:` and `signature` keys, so no database change was needed.
 
+## Notes for Spectora
+
+Documents → **Spectora** is the companion for the report. It does not log into Spectora (Spectora has no public way to write a report). The flow is three steps: pick an inspection already on the books, review the notes, then copy or print them and paste them into that inspection in Spectora.
+
+People, dates and fees stay on the inspection. Leads, contacts and the calendar stay in their own tabs. A voice note or an assistant update lands in **Waiting for a yes** and is not a real record until someone adds it.
+
+Two intake points, both closed until the token is set:
+
+| Env var | Endpoint | Who calls it |
+| --- | --- | --- |
+| `PLAUD_INTAKE_TOKEN` | `POST /api/intake/plaud` | Plaud export, or any tool with the transcript |
+| `ASSISTANT_INTAKE_TOKEN` | `POST /api/intake/assistant` | Grok Bot, OPBOT, or another assistant |
+
+Send `Authorization: Bearer <token>`. With Supabase and `SUPABASE_SERVICE_ROLE_KEY` set, items show up on every signed-in device. Without Supabase they wait in a mailbox on that server and appear the next time Documents is opened there.
+
+Plaud, JSON or plain text:
+
+```bash
+curl -X POST https://example.com/api/intake/plaud \
+  -H "Authorization: Bearer $PLAUD_INTAKE_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "title": "Canal View walkthrough",
+    "address": "214 Canal View Ave, Hamilton",
+    "transcript": "00:18:40 Main panel, breaker 12 is double tapped."
+  }'
+```
+
+Assistant. One object, or `{ "items": [ ... ] }` for several. Each item needs a `kind` of `lead`, `contact`, `schedule` or `report`.
+
+```bash
+curl -X POST https://example.com/api/intake/assistant \
+  -H "Authorization: Bearer $ASSISTANT_INTAKE_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "items": [
+      {
+        "kind": "lead",
+        "summary": "Wes Gallagher called about a pre-listing in Fairfield.",
+        "lead": {
+          "name": "Wes Gallagher",
+          "phone": "(513) 555-0144",
+          "email": "wes.gallagher@example.com",
+          "source": "Phone call",
+          "services": ["pre-listing"],
+          "address": "18 Fairway Crossing",
+          "city": "Fairfield",
+          "message": "Wants a walkthrough before he lists."
+        }
+      },
+      {
+        "kind": "schedule",
+        "summary": "Move Alicia Vance to 11:00.",
+        "schedule": { "address": "1190 Sycamore Bend", "start": "11:00" }
+      }
+    ]
+  }'
+```
+
+`services` must use the existing slugs (`residential-home-inspection`, `radon-testing`, and the rest in `src/lib/site/services.ts`). Unknown slugs are dropped. A schedule or report item should include `inspectionId` when the sender knows it, or `address` so a person can match it. Nothing in these payloads is written to Leads, Contacts, Schedule or the report until it is accepted in Documents.
+
 ## Brand
 
 The brand lives in three places: the colour and motif tokens in `src/app/globals.css`, the mark and lockup in `src/components/brand.tsx`, and the brand kit shown in Hub → Settings. The lockup is a redesign of the owners' current logo and needs their sign-off; their original file is still referenced as `media.logo` in `src/lib/site/business.ts`.
@@ -64,7 +125,9 @@ The brand lives in three places: the colour and motif tokens in `src/app/globals
 content/blog/            Blog posts as Markdown (filename = URL slug)
 src/app/(site)/          Public pages
 src/app/hub/             Hub screens
-src/app/api/             Lead form endpoint and AI endpoints
+src/app/api/             Lead form, AI, and Spectora-notes intake (`/api/intake/plaud`, `/api/intake/assistant`)
+src/lib/hub/spectora.ts  Report notes, the plain-text export, and the voice-note reader
+src/components/hub/spectora-tool.tsx  Documents → Spectora
 src/components/site/     Website components
 src/components/hub/      Hub shell, UI kit, charts
 src/lib/site/            Business facts, services, cities, blog loader, schema

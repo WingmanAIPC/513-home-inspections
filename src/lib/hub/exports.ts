@@ -191,5 +191,7 @@ export async function decryptBackup(text: string, passphrase: string): Promise<H
     templates: state.templates ?? [],
     documents: state.documents ?? [],
     inspectorSignature: state.inspectorSignature ?? "",
+    reports: state.reports ?? [],
+    proposals: state.proposals ?? [],
   };
 }

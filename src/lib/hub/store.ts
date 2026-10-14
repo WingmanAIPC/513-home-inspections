@@ -6,7 +6,8 @@ import { supabaseEnabled } from "@/lib/supabase/config";
 import { newId } from "@/lib/utils";
 import { buildSeed, SAMPLE_FEES, STATE_VERSION } from "./seed";
 import type { Doc, DocSignature, Template } from "./documents";
-import type { Activity, ActivityKind, Contact, HubState, Inspection, Lead, LeadStage } from "./types";
+import { blankReport } from "./spectora";
+import type { Activity, ActivityKind, Contact, HubState, Inspection, Lead, LeadStage, Proposal, SpectoraReport } from "./types";
 
 // The hub's data API. Screens only ever call `hub.*` and `useHub()`.
 //
@@ -102,6 +103,8 @@ export const emptyState = (): HubState => ({
   templates: [],
   documents: [],
   inspectorSignature: "",
+  reports: [],
+  proposals: [],
 });
 
 /** Keeps every list in the order the screens expect, however rows arrive. */
@@ -113,6 +116,7 @@ function sorted(next: HubState): HubState {
     inspections: [...next.inspections].sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
     activity: [...next.activity].sort((a, b) => b.at.localeCompare(a.at)),
     documents: [...next.documents].sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+    proposals: [...next.proposals].sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
   };
 }
 
@@ -203,10 +207,12 @@ async function startRemote() {
 
 // hub_settings is a small key/value table. Besides the price list, lesson
 // progress and which guided tours each person has seen, it also holds each agreement ("doc:<id>"), each edited template
-// ("tpl:<id>") and the inspector's signature, which keeps the Documents
-// feature working without any change to the database.
+// ("tpl:<id>"), the inspector's signature, Spectora report notes ("report:<inspection id>")
+// and items waiting for a yes ("inbox:<id>"). No database change is required.
 const DOC_PREFIX = "doc:";
 const TEMPLATE_PREFIX = "tpl:";
+const REPORT_PREFIX = "report:";
+const INBOX_PREFIX = "inbox:";
 const SIGNATURE_KEY = "signature";
 
 function applySetting(target: HubState, row: SettingRow) {
@@ -222,11 +228,21 @@ function applySetting(target: HubState, row: SettingRow) {
     const template = row.value as Template;
     target.templates = [...target.templates.filter((item) => item.id !== template.id), template];
   }
+  if (row.key.startsWith(REPORT_PREFIX) && row.value) {
+    const report = row.value as SpectoraReport;
+    if (report.inspectionId) target.reports = [...target.reports.filter((item) => item.inspectionId !== report.inspectionId), report];
+  }
+  if (row.key.startsWith(INBOX_PREFIX) && row.value) {
+    const proposal = row.value as Proposal;
+    if (proposal.id) target.proposals = [proposal, ...target.proposals.filter((item) => item.id !== proposal.id)];
+  }
 }
 
 function removeSetting(target: HubState, key: string) {
   if (key.startsWith(DOC_PREFIX)) target.documents = target.documents.filter((item) => item.id !== key.slice(DOC_PREFIX.length));
   if (key.startsWith(TEMPLATE_PREFIX)) target.templates = target.templates.filter((item) => item.id !== key.slice(TEMPLATE_PREFIX.length));
+  if (key.startsWith(REPORT_PREFIX)) target.reports = target.reports.filter((item) => item.inspectionId !== key.slice(REPORT_PREFIX.length));
+  if (key.startsWith(INBOX_PREFIX)) target.proposals = target.proposals.filter((item) => item.id !== key.slice(INBOX_PREFIX.length));
   if (key === SIGNATURE_KEY) target.inspectorSignature = "";
 }
 
@@ -268,20 +284,21 @@ function pushChanges(prev: HubState, next: HubState) {
         : supabase.from("hub_settings").delete().eq("key", SIGNATURE_KEY),
     );
   }
-  for (const [prefix, before, after] of [
-    [DOC_PREFIX, prev.documents, next.documents],
-    [TEMPLATE_PREFIX, prev.templates, next.templates],
-  ] as const) {
-    if (before === after) continue;
-    const beforeById = new Map<string, { id: string }>(before.map((item) => [item.id, item]));
-    const afterIds = new Set(after.map((item) => item.id));
-    const changed = after.filter((item) => beforeById.get(item.id) !== item);
-    const removed = before.filter((item) => !afterIds.has(item.id)).map((item) => `${prefix}${item.id}`);
+  const syncKeyed = <T,>(prefix: string, idOf: (item: T) => string, before: T[], after: T[]) => {
+    if (before === after) return;
+    const beforeById = new Map(before.map((item) => [idOf(item), item]));
+    const afterIds = new Set(after.map(idOf));
+    const changed = after.filter((item) => beforeById.get(idOf(item)) !== item);
+    const removed = before.filter((item) => !afterIds.has(idOf(item))).map((item) => `${prefix}${idOf(item)}`);
     if (changed.length) {
-      jobs.push(supabase.from("hub_settings").upsert(changed.map((item) => ({ key: `${prefix}${item.id}`, value: item, updated_by: CLIENT_ID }))));
+      jobs.push(supabase.from("hub_settings").upsert(changed.map((item) => ({ key: `${prefix}${idOf(item)}`, value: item, updated_by: CLIENT_ID }))));
     }
     if (removed.length) jobs.push(supabase.from("hub_settings").delete().in("key", removed));
-  }
+  };
+  syncKeyed(DOC_PREFIX, (item) => item.id, prev.documents, next.documents);
+  syncKeyed(TEMPLATE_PREFIX, (item) => item.id, prev.templates, next.templates);
+  syncKeyed(REPORT_PREFIX, (item) => item.inspectionId, prev.reports, next.reports);
+  syncKeyed(INBOX_PREFIX, (item) => item.id, prev.proposals, next.proposals);
   if (jobs.length === 0) return;
 
   inFlight += 1;
@@ -451,6 +468,115 @@ export const hub = {
     update((s) => ({ ...s, inspectorSignature: image }));
   },
 
+  /* ----- Spectora notes and the review queue ----- */
+
+  saveReport(report: SpectoraReport) {
+    const saved = { ...report, updatedAt: new Date().toISOString() };
+    update((s) => ({ ...s, reports: [...s.reports.filter((item) => item.inspectionId !== saved.inspectionId), saved] }));
+  },
+  /** Pulls items from the server mailbox into the review queue. Duplicates are skipped. */
+  receiveProposals(items: Proposal[]) {
+    const fresh = items.filter((item) => item && typeof item.id === "string" && typeof item.kind === "string" && typeof item.summary === "string");
+    if (!fresh.length) return;
+    update((s) => {
+      const ids = new Set(s.proposals.map((item) => item.id));
+      const added = fresh.filter((item) => !ids.has(item.id));
+      return added.length ? { ...s, proposals: [...added, ...s.proposals] } : s;
+    });
+  },
+  /**
+   * Says yes to one waiting item and files it where that kind of record already lives.
+   * Report notes and schedule changes need an inspection. Returns null when it cannot.
+   */
+  approveProposal(id: string, inspectionId?: string): { href: string; message: string } | null {
+    const current = getSnapshot();
+    const item = current?.proposals.find((proposal) => proposal.id === id);
+    if (!current || !item) return null;
+
+    const target = inspectionId || (item.kind === "report" ? item.report.inspectionId : item.kind === "schedule" ? item.schedule.inspectionId : undefined);
+    if ((item.kind === "report" || item.kind === "schedule") && (!target || !current.inspections.some((job) => job.id === target))) return null;
+
+    const at = new Date().toISOString();
+    let href = "/hub/documents?tab=spectora";
+    let message = "Saved.";
+
+    if (item.kind === "lead") {
+      href = "/hub/leads";
+      message = "Added to Leads.";
+    } else if (item.kind === "contact") {
+      href = `/hub/contacts?tab=${item.contact.type}`;
+      message = "Added to Contacts.";
+    } else if (item.kind === "schedule") {
+      href = "/hub/schedule";
+      message = "Schedule updated.";
+    } else {
+      href = `/hub/documents?tab=spectora&job=${target}&step=review`;
+      message = "Notes added. Review them, then copy them into Spectora.";
+    }
+
+    update((s) => {
+      const pending = s.proposals.find((proposal) => proposal.id === id);
+      if (!pending) return s;
+      const proposals = s.proposals.filter((proposal) => proposal.id !== id);
+      const activity = [{ id: newId("ac"), at, kind: "import" as const, detail: pending.summary }, ...s.activity].slice(0, 40);
+
+      if (pending.kind === "lead") {
+        const lead: Lead = { ...pending.lead, id: newId("ld"), createdAt: at };
+        return { ...s, proposals, activity, leads: [lead, ...s.leads] };
+      }
+      if (pending.kind === "contact") {
+        const contact: Contact = { ...pending.contact, id: newId(pending.contact.type.slice(0, 2)), createdAt: at };
+        return { ...s, proposals, activity, contacts: [contact, ...s.contacts] };
+      }
+      if (pending.kind === "schedule") {
+        const jobId = target!;
+        if (!s.inspections.some((job) => job.id === jobId)) return s;
+        const { date, start, durationMin, access } = pending.schedule;
+        return {
+          ...s,
+          proposals,
+          activity,
+          inspections: s.inspections.map((job) =>
+            job.id === jobId ? { ...job, ...(date ? { date } : {}), ...(start ? { start } : {}), ...(durationMin ? { durationMin } : {}), ...(access ? { access } : {}) } : job,
+          ),
+        };
+      }
+
+      const jobId = target!;
+      if (!s.inspections.some((job) => job.id === jobId)) return s;
+      const existing = s.reports.find((report) => report.inspectionId === jobId) ?? blankReport(jobId);
+      const incoming = pending.report.findings ?? [];
+      const findings = [...existing.findings];
+      for (const finding of incoming) {
+        if (findings.some((item) => item.area === finding.area && item.title === finding.title)) continue;
+        findings.push({ ...finding, id: newId("fn"), photo: finding.photo ?? "" });
+      }
+      const transcript = pending.report.transcript?.trim() ?? "";
+      const mergedTranscript = !transcript ? existing.transcript : !existing.transcript ? transcript : existing.transcript.includes(transcript) ? existing.transcript : `${existing.transcript}\n\n${transcript}`;
+      const report: SpectoraReport = {
+        inspectionId: jobId,
+        areas: [...new Set([...existing.areas, ...(pending.report.areas ?? []), ...findings.map((finding) => finding.area).filter((area) => area !== "General")])],
+        findings,
+        transcript: mergedTranscript,
+        updatedAt: at,
+      };
+      return { ...s, proposals, activity, reports: [...s.reports.filter((item) => item.inspectionId !== jobId), report] };
+    });
+
+    return { href, message };
+  },
+  dismissProposal(id: string) {
+    update((s) => {
+      const item = s.proposals.find((proposal) => proposal.id === id);
+      if (!item) return s;
+      return {
+        ...s,
+        proposals: s.proposals.filter((proposal) => proposal.id !== id),
+        activity: [{ id: newId("ac"), at: new Date().toISOString(), kind: "import" as const, detail: `Set aside: ${item.summary}` }, ...s.activity].slice(0, 40),
+      };
+    });
+  },
+
   /** Swaps in a whole saved state (used when restoring a backup). */
   replace(next: HubState) {
     persist(sorted({ ...next, version: STATE_VERSION }));
@@ -467,12 +593,19 @@ export const hub = {
       return [...existing, ...samples.filter((item) => !ids.has(item.id))];
     };
     update((s) =>
-      sorted({ ...s, leads: merge(s.leads, seed.leads), contacts: merge(s.contacts, seed.contacts), inspections: merge(s.inspections, seed.inspections) }),
+      sorted({
+        ...s,
+        leads: merge(s.leads, seed.leads),
+        contacts: merge(s.contacts, seed.contacts),
+        inspections: merge(s.inspections, seed.inspections),
+        reports: [...s.reports, ...seed.reports.filter((report) => !s.reports.some((item) => item.inspectionId === report.inspectionId))],
+        proposals: merge(s.proposals, seed.proposals),
+      }),
     );
   },
-  /** Removes every lead, contact, inspection and activity entry. Prices and lesson progress stay. */
+  /** Removes every lead, contact, inspection, agreement and Spectora note. Prices and lesson progress stay. */
   eraseAll() {
-    update((s) => ({ ...s, leads: [], contacts: [], inspections: [], activity: [], documents: [] }));
+    update((s) => ({ ...s, leads: [], contacts: [], inspections: [], activity: [], documents: [], reports: [], proposals: [] }));
   },
   async signOut() {
     if (REMOTE) await supabaseBrowser().auth.signOut();

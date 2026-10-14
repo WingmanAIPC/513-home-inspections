@@ -40,5 +40,8 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
+# Intake mailbox when Supabase is not configured (see README)
+.data/
+
 # keep the template
 !.env.example
